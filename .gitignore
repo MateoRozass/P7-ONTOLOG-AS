@@ -1,0 +1,30 @@
+# Compilados
+out/
+*.class
+
+# Windows/WSL
+*:Zone.Identifier
+Zone.Identifier
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# JADE runtime
+APDescription.txt
+MTPs-Main-Container.txt
+*.log
+*.lck
+BOOT-INF/
+
+# Varios
+*.swp
+*~
+*.tmp
