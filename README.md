@@ -7,7 +7,8 @@ Sistema multiagente con un **vendedor** que subasta libros y varios **compradore
 ```
 src/subastas/
   Protocolo.java         constantes (protocolo, 10 s por ronda...) y uso de la ontología
-  ontologia/             la ontología: OntologiaSubastas + beans (Libro, Pujar, Pagar, predicados)
+  ontologia/             la ontología generada con Protégé: OntologiaSubastas + interfaces (Libro, Pujar...)
+  ontologia/impl/        las clases que implementan esas interfaces (DefaultLibro, DefaultPujar...)
   VendedorAgent.java     agente vendedor: crea una SubastaBehaviour por libro
   SubastaBehaviour.java  UNA subasta de UN libro (máquina de estados)
   CompradorAgent.java    agente comprador reactivo

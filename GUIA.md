@@ -30,7 +30,19 @@ La regla para elegir:
 * **CFP, PROPOSE y REQUEST** piden o proponen hacer algo → su contenido es una **AgentAction**, envuelta en `new Action(AID, accion)` para indicar **quién** la hace.
 * Un **Concept** (`Libro`) nunca va solo: siempre va dentro de una acción o de un predicado.
 
-La clase `OntologiaSubastas` es el "mapa" (los esquemas): dice qué elementos existen y qué campos tiene cada uno. Es un **Singleton** (`getInstance()`), porque la ontología no cambia durante la ejecución. Las demás clases (`Libro`, `Pujar`...) son los **beans**: los objetos con los datos reales.
+La clase `OntologiaSubastas` es el "mapa" (los esquemas): dice qué elementos existen y qué campos tiene cada uno. Es un **Singleton** (`getInstance()`), porque la ontología no cambia durante la ejecución. Las demás clases son los **beans**: los objetos con los datos reales.
+
+Todo el paquete `subastas.ontologia` lo ha **generado el OntologyBeanGenerator** a partir del proyecto de Protégé (carpeta `protege/`). El generador crea, para cada elemento:
+
+* una **interfaz** (`Pujar`, `Libro`...) con los getters y setters, en `ontologia/`, y
+* una **clase que la implementa** (`DefaultPujar`, `DefaultLibro`...), en `ontologia/impl/`.
+
+Por eso los objetos **se crean** con `new DefaultPujar()` y **se leen** con la interfaz (`instanceof Pujar`, `getPrecio()`).
+
+Al código generado solo se le han hecho **dos cambios a mano**, ambos en `OntologiaSubastas.java` y comentados allí:
+
+1. **El nombre.** El generador la llamó `IbrowOntology` (su nombre por defecto) y se renombró a `OntologiaSubastas`.
+2. **Las 8 líneas `add(...)`.** El generador registraba las interfaces (`Pujar.class`), pero los objetos que se envían son `DefaultPujar`. JADE busca en la ontología la **clase exacta** del objeto y fallaba con `No schema found for class DefaultPujar`. Ahora se registran las clases `Default...`.
 
 ### Cómo se usa en el código (`Protocolo.java`)
 
@@ -45,7 +57,7 @@ La clase `OntologiaSubastas` es el "mapa" (los esquemas): dice qué elementos ex
 2. **Enviar**: se crea el objeto y se mete en el mensaje.
 
    ```java
-   Pujar pujar = new Pujar();
+   Pujar pujar = new DefaultPujar();
    pujar.setLibro(Protocolo.libro("Dune"));
    pujar.setPrecio(25);
    Protocolo.rellenar(myAgent, cfp, new Action(myAgent.getAID(), pujar));

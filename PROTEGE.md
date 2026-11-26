@@ -1,5 +1,10 @@
 # Guía: crear la ontología en Protégé y generar las clases
 
+> **Estado: hecho.** El proyecto está en `protege/OntologiaSubastas.pprj` y el código generado en `src/subastas/ontologia/`.
+> Opciones usadas en la pestaña *Ontology Bean Generator*: package `subastas.ontologia`, *location* = la carpeta `src`, opción **"J2SE and Java 1.1 compatible"**.
+> El generador produjo interfaces + clases `impl/DefaultXxx` y no respetó el nombre de la ontología (`IbrowOntology`). Los dos ajustes a mano están explicados en `GUIA.md` (sección 0) y comentados en `OntologiaSubastas.java`.
+> Si se vuelve a generar, hay que repetir esos dos ajustes.
+
 El enunciado pide que la ontología se diseñe con **Protégé**. Las clases de `src/subastas/ontologia/` ya están escritas con el mismo formato que genera el **OntologyBeanGenerator (OBG)**, así que la práctica funciona desde ya. Esta guía es para crear **la misma ontología** en Protégé, generar las clases con el OBG y sustituir las que hay.
 
 Los pasos siguen las diapositivas del profesor ("Instrucciones para el uso de Protégé y OBG"). Los nombres exactos de menús y botones pueden variar un poco: si algo no cuadra, mira también **"Ejemplo de uso de Protégé con Jade"** (partes 1 y 2) del campus virtual.

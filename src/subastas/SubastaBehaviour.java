@@ -8,6 +8,7 @@ import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
 
 import subastas.ontologia.*;
+import subastas.ontologia.impl.*;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -96,7 +97,7 @@ public class SubastaBehaviour extends Behaviour {
         List<AID> compradores = vendedor.buscarCompradores(); // Se consulta el DF para ver quienes estan en la sala
         // Se envia un INFORM de inicio de subasta a todos los compradores de la sala.
         // Contenido: predicado SubastaIniciada(libro, precioSalida, incremento)
-        SubastaIniciada inicio = new SubastaIniciada();
+        SubastaIniciada inicio = new DefaultSubastaIniciada(); // clase generada en ontologia/impl
         inicio.setLibro(Protocolo.libro(libro));
         inicio.setPrecioSalida(precio);
         inicio.setIncremento(incremento);
@@ -165,7 +166,7 @@ public class SubastaBehaviour extends Behaviour {
         List<AID> compradores = vendedor.buscarCompradores();
         //Enviar el Call For Proposal (CFP) a todos los compradores de la sala.
         // Contenido: accion Pujar(libro, precio), envuelta en un Action con el AID de quien la envia
-        Pujar pujar = new Pujar();
+        Pujar pujar = new DefaultPujar(); // clase generada en ontologia/impl
         pujar.setLibro(Protocolo.libro(libro));
         pujar.setPrecio(precio);
         ACLMessage cfp = crearMensaje(ACLMessage.CFP, compradores, new Action(myAgent.getAID(), pujar));
@@ -220,7 +221,7 @@ public class SubastaBehaviour extends Behaviour {
             if (lider == null) {
                 // Nadie ha pujado nunca, no hay ronda anterior de la que sacar ganador.
                 // La subasta se cierra desierta.
-                SubastaDesierta desierta = new SubastaDesierta();
+                SubastaDesierta desierta = new DefaultSubastaDesierta(); // clase generada en ontologia/impl
                 desierta.setLibro(Protocolo.libro(libro));
                 enviar(ACLMessage.INFORM, vendedor.buscarCompradores(), desierta);
                 log("Nadie puja al precio de salida: subasta DESIERTA (INFORM a los compradores)");
@@ -261,7 +262,7 @@ public class SubastaBehaviour extends Behaviour {
         // IMPORTANTE, Por si el ganador ha salido de la sala, que reciba el INFORM de fin de subasta
         if (!compradores.contains(ganador)) compradores.add(ganador);
         // Contenido: predicado SubastaAdjudicada(libro, ganador, precio)
-        SubastaAdjudicada fin = new SubastaAdjudicada();
+        SubastaAdjudicada fin = new DefaultSubastaAdjudicada(); // clase generada en ontologia/impl
         fin.setLibro(Protocolo.libro(libro));
         fin.setGanador(ganador.getLocalName());
         fin.setPrecio(precioFinal);
@@ -271,7 +272,7 @@ public class SubastaBehaviour extends Behaviour {
         List<AID> soloGanador = new ArrayList<>(); //lo metemos en una lista porque enviar() espera una lista de receptores
         soloGanador.add(ganador);
         // Contenido: accion Pagar(libro, precio). El Action lleva el AID del ganador, que es quien debe hacerla
-        Pagar pagar = new Pagar();
+        Pagar pagar = new DefaultPagar(); // clase generada en ontologia/impl
         pagar.setLibro(Protocolo.libro(libro));
         pagar.setPrecio(precioFinal);
         enviar(ACLMessage.REQUEST, soloGanador, new Action(ganador, pagar));
@@ -286,7 +287,7 @@ public class SubastaBehaviour extends Behaviour {
     /** Llamado (desde el hilo del agente) cuando se pulsa "Cancelar" en la interfaz. */
     public void cancelar() {
         if (estado != Estado.RONDA && estado != Estado.INICIO) return;
-        SubastaCancelada cancelada = new SubastaCancelada();
+        SubastaCancelada cancelada = new DefaultSubastaCancelada(); // clase generada en ontologia/impl
         cancelada.setLibro(Protocolo.libro(libro));
         enviar(ACLMessage.INFORM, vendedor.buscarCompradores(), cancelada);
         log("Subasta CANCELADA por el vendedor");

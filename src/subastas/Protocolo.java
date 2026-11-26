@@ -9,6 +9,7 @@ import jade.core.Agent;
 import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
 import subastas.ontologia.Libro;
+import subastas.ontologia.impl.DefaultLibro;
 import subastas.ontologia.OntologiaSubastas;
 
 import java.text.SimpleDateFormat;
@@ -86,7 +87,7 @@ public final class Protocolo {
 
     /** Crea el concepto Libro con su titulo. */
     public static Libro libro(String titulo) {
-        Libro l = new Libro();
+        Libro l = new DefaultLibro(); // clase generada en ontologia/impl
         l.setTitulo(titulo);
         return l;
     }

@@ -12,6 +12,7 @@ import jade.domain.FIPAException;
 import jade.lang.acl.ACLMessage;
 
 import subastas.ontologia.*;
+import subastas.ontologia.impl.*;
 
 import java.awt.GraphicsEnvironment;
 import java.util.Map;
@@ -239,7 +240,7 @@ public class CompradorAgent extends Agent {
                 propose.setPerformative(ACLMessage.PROPOSE); //El comprador propone pujar por el libro
                 propose.setProtocol(Protocolo.PROTOCOLO);  //Establecemos el protocolo FIPA_ENGLISH_AUCTION
                 // Contenido: la accion Pujar(libro, precio), hecha por este comprador
-                Pujar puja = new Pujar();
+                Pujar puja = new DefaultPujar(); // clase generada en ontologia/impl
                 puja.setLibro(Protocolo.libro(libro));
                 puja.setPrecio(precio);
                 Protocolo.rellenar(myAgent, propose, new Action(getAID(), puja));
@@ -291,7 +292,7 @@ public class CompradorAgent extends Agent {
             inform.setPerformative(ACLMessage.INFORM);
             inform.setProtocol(Protocolo.PROTOCOLO);
             // Contenido: predicado PagoRealizado(libro, precio)
-            PagoRealizado pago = new PagoRealizado();
+            PagoRealizado pago = new DefaultPagoRealizado(); // clase generada en ontologia/impl
             pago.setLibro(Protocolo.libro(libro));
             pago.setPrecio(precio);
             Protocolo.rellenar(myAgent, inform, pago);
