@@ -1,39 +1,30 @@
 package subastas.ontologia;
 
-public class SubastaAdjudicada implements jade.content.Predicate {
 
-	private Libro libro;
-	private String ganador;
-	private int precio;
 
-	public SubastaAdjudicada() {
-		libro = new Libro();
-		ganador = "";
-		precio = 0;
-	}
+/**
+* Protege name: SubastaAdjudicada
+* @author OntologyBeanGenerator v4.1
+* @version 2026/11/26, 22:49:13
+*/
+public interface SubastaAdjudicada extends jade.content.Predicate {
 
-	public void setLibro(Libro value) {
-		this.libro = value;
-	}
+   /**
+   * Protege name: precio
+   */
+   public void setPrecio(int value);
+   public int getPrecio();
 
-	public Libro getLibro() {
-		return this.libro;
-	}
+   /**
+   * Protege name: ganador
+   */
+   public void setGanador(String value);
+   public String getGanador();
 
-	public void setGanador(String value) {
-		this.ganador = value;
-	}
-
-	public String getGanador() {
-		return this.ganador;
-	}
-
-	public void setPrecio(int value) {
-		this.precio = value;
-	}
-
-	public int getPrecio() {
-		return this.precio;
-	}
+   /**
+   * Protege name: libro
+   */
+   public void setLibro(Libro value);
+   public Libro getLibro();
 
 }

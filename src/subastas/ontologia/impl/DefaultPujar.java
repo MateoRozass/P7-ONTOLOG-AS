@@ -1,24 +1,24 @@
-package org.ibrow.ontology.impl;
+package subastas.ontologia.impl;
 
 
-import org.ibrow.ontology.*;
+import subastas.ontologia.*;
 
 /**
-* Protege name: Pagar
+* Protege name: Pujar
 * @author OntologyBeanGenerator v4.1
-* @version 2026/11/26, 22:13:55
+* @version 2026/11/26, 22:49:13
 */
-public class DefaultPagar implements Pagar {
+public class DefaultPujar implements Pujar {
 
-  private static final long serialVersionUID = 4401131500743116010L;
+  private static final long serialVersionUID = 4828864499692547748L;
 
   private String _internalInstanceName = null;
 
-  public DefaultPagar() {
+  public DefaultPujar() {
     this._internalInstanceName = "";
   }
 
-  public DefaultPagar(String instance_name) {
+  public DefaultPujar(String instance_name) {
     this._internalInstanceName = instance_name;
   }
 

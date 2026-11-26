@@ -1,24 +1,24 @@
-package org.ibrow.ontology.impl;
+package subastas.ontologia.impl;
 
 
-import org.ibrow.ontology.*;
+import subastas.ontologia.*;
 
 /**
-* Protege name: SubastaAdjudicada
+* Protege name: PagoRealizado
 * @author OntologyBeanGenerator v4.1
-* @version 2026/11/26, 22:13:55
+* @version 2026/11/26, 22:49:13
 */
-public class DefaultSubastaAdjudicada implements SubastaAdjudicada {
+public class DefaultPagoRealizado implements PagoRealizado {
 
-  private static final long serialVersionUID = 4401131500743116010L;
+  private static final long serialVersionUID = 4828864499692547748L;
 
   private String _internalInstanceName = null;
 
-  public DefaultSubastaAdjudicada() {
+  public DefaultPagoRealizado() {
     this._internalInstanceName = "";
   }
 
-  public DefaultSubastaAdjudicada(String instance_name) {
+  public DefaultPagoRealizado(String instance_name) {
     this._internalInstanceName = instance_name;
   }
 
@@ -35,17 +35,6 @@ public class DefaultSubastaAdjudicada implements SubastaAdjudicada {
    }
    public int getPrecio() {
      return this.precio;
-   }
-
-   /**
-   * Protege name: ganador
-   */
-   private String ganador;
-   public void setGanador(String value) { 
-    this.ganador=value;
-   }
-   public String getGanador() {
-     return this.ganador;
    }
 
    /**

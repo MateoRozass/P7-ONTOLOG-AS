@@ -1,39 +1,30 @@
 package subastas.ontologia;
 
-public class SubastaIniciada implements jade.content.Predicate {
 
-	private Libro libro;
-	private int precioSalida;
-	private int incremento;
 
-	public SubastaIniciada() {
-		libro = new Libro();
-		precioSalida = 0;
-		incremento = 0;
-	}
+/**
+* Protege name: SubastaIniciada
+* @author OntologyBeanGenerator v4.1
+* @version 2026/11/26, 22:49:13
+*/
+public interface SubastaIniciada extends jade.content.Predicate {
 
-	public void setLibro(Libro value) {
-		this.libro = value;
-	}
+   /**
+   * Protege name: incremento
+   */
+   public void setIncremento(int value);
+   public int getIncremento();
 
-	public Libro getLibro() {
-		return this.libro;
-	}
+   /**
+   * Protege name: precioSalida
+   */
+   public void setPrecioSalida(int value);
+   public int getPrecioSalida();
 
-	public void setPrecioSalida(int value) {
-		this.precioSalida = value;
-	}
-
-	public int getPrecioSalida() {
-		return this.precioSalida;
-	}
-
-	public void setIncremento(int value) {
-		this.incremento = value;
-	}
-
-	public int getIncremento() {
-		return this.incremento;
-	}
+   /**
+   * Protege name: libro
+   */
+   public void setLibro(Libro value);
+   public Libro getLibro();
 
 }

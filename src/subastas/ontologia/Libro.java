@@ -1,19 +1,18 @@
 package subastas.ontologia;
 
-public class Libro implements jade.content.Concept {
 
-	private String titulo;
 
-	public Libro() {
-		titulo = "";
-	}
+/**
+* Protege name: Libro
+* @author OntologyBeanGenerator v4.1
+* @version 2026/11/26, 22:49:13
+*/
+public interface Libro extends jade.content.Concept {
 
-	public void setTitulo(String value) {
-		this.titulo = value;
-	}
-
-	public String getTitulo() {
-		return this.titulo;
-	}
+   /**
+   * Protege name: titulo
+   */
+   public void setTitulo(String value);
+   public String getTitulo();
 
 }

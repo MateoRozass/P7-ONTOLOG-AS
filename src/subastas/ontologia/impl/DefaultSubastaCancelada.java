@@ -1,24 +1,24 @@
-package org.ibrow.ontology.impl;
+package subastas.ontologia.impl;
 
 
-import org.ibrow.ontology.*;
+import subastas.ontologia.*;
 
 /**
-* Protege name: SubastaDesierta
+* Protege name: SubastaCancelada
 * @author OntologyBeanGenerator v4.1
-* @version 2026/11/26, 22:13:55
+* @version 2026/11/26, 22:49:13
 */
-public class DefaultSubastaDesierta implements SubastaDesierta {
+public class DefaultSubastaCancelada implements SubastaCancelada {
 
-  private static final long serialVersionUID = 4401131500743116010L;
+  private static final long serialVersionUID = 4828864499692547748L;
 
   private String _internalInstanceName = null;
 
-  public DefaultSubastaDesierta() {
+  public DefaultSubastaCancelada() {
     this._internalInstanceName = "";
   }
 
-  public DefaultSubastaDesierta(String instance_name) {
+  public DefaultSubastaCancelada(String instance_name) {
     this._internalInstanceName = instance_name;
   }
 

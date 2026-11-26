@@ -1,29 +1,24 @@
 package subastas.ontologia;
 
-public class Pujar implements jade.content.AgentAction {
 
-	private Libro libro;
-	private int precio;
 
-	public Pujar() {
-		libro = new Libro();
-		precio = 0;
-	}
+/**
+* Protege name: Pujar
+* @author OntologyBeanGenerator v4.1
+* @version 2026/11/26, 22:49:13
+*/
+public interface Pujar extends jade.content.AgentAction {
 
-	public void setLibro(Libro value) {
-		this.libro = value;
-	}
+   /**
+   * Protege name: precio
+   */
+   public void setPrecio(int value);
+   public int getPrecio();
 
-	public Libro getLibro() {
-		return this.libro;
-	}
-
-	public void setPrecio(int value) {
-		this.precio = value;
-	}
-
-	public int getPrecio() {
-		return this.precio;
-	}
+   /**
+   * Protege name: libro
+   */
+   public void setLibro(Libro value);
+   public Libro getLibro();
 
 }
