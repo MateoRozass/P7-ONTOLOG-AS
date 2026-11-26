@@ -1,5 +1,7 @@
 package subastas;
 
+import jade.content.ContentElement;
+import jade.content.onto.basic.Action;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
 import jade.core.behaviours.OneShotBehaviour;
@@ -8,6 +10,8 @@ import jade.domain.FIPAAgentManagement.DFAgentDescription;
 import jade.domain.FIPAAgentManagement.ServiceDescription;
 import jade.domain.FIPAException;
 import jade.lang.acl.ACLMessage;
+
+import subastas.ontologia.*;
 
 import java.awt.GraphicsEnvironment;
 import java.util.Map;
@@ -47,6 +51,8 @@ public class CompradorAgent extends Agent {
                 }
             }
         }
+        // Registra el lenguaje SL y la ontologia de la subasta en su ContentManager
+        Protocolo.registrarOntologia(this);
         if (!GraphicsEnvironment.isHeadless()) {
             gui = new CompradorGUI(this); // crea la interfaz en el hilo de Swing
         }
@@ -167,51 +173,48 @@ public class CompradorAgent extends Agent {
                 noEntendido(msg);
                 return;
             }
-            // Extrae los datos del mensaje
-            String c = msg.getContent();
-            String tipo = Protocolo.tipo(c);
-            String libro = Protocolo.campo(c, "libro");
-            int precio = Protocolo.campoEntero(c, "precio");
-            String sub = msg.getConversationId(); // conversation-id = identificador de la subasta. Obtiene el identificador de la conversación del mensaje (subasta)
+            // Saca el objeto de la ontologia del contenido (texto SL -> objeto Java).
+            // Si el mensaje no usa nuestra ontologia o no la cumple, no se entiende.
+            ContentElement contenido = Protocolo.extraer(myAgent, msg);
+            if (contenido == null) {
+                noEntendido(msg);
+                return;
+            }
+            Object accion = Protocolo.accion(contenido); // Pujar o Pagar si el contenido es una accion; null si es un predicado
+            String sub = msg.getConversationId(); // conversation-id = identificador de la subasta
             String vendedor = msg.getSender().getLocalName(); //cogemos el agente emisor y nos quedamos con su nombre local
 
-            // Procesa el mensaje según su performativa y el tipo de contenido
+            // Procesa el mensaje según su performativa y el objeto de la ontologia que trae
             switch (msg.getPerformative()) {
-                // CFP = Call For Proposal: El vendedor inicia una ronda o anuncia nuevo precio, evaluamos si pujar (PROPOSE) o pasar (REFUSE)
+                // CFP = Call For Proposal: el vendedor anuncia el precio de la ronda. Contenido: Pujar(libro, precio)
                 case ACLMessage.CFP:
-                    responderCFP(msg, libro, precio); //responde al CFP del vendedor (puja o pasa)
+                    if (accion instanceof Pujar) responderCFP(msg, (Pujar) accion);
+                    else noEntendido(msg);
                     break;
-                // El vendedor acepta nuestra puja en esta ronda (vamos ganando provisionalmente)
+                // ACCEPT = el vendedor acepta nuestra puja de esta ronda. Contenido: la Pujar que propusimos
                 case ACLMessage.ACCEPT_PROPOSAL:
-                    // Si el vendedor nos comunica que somos el ganador de la subasta, actualizamos la GUI con el estado "Ganando (unica puja)".
-                    if (Protocolo.GANADOR.equals(tipo)) {
-                        log("[" + sub + "] ACCEPT: soy el unico que puja a " + precio);
-                        actualizar(sub, libro, precio, "Ganando (unica puja)");
-                    } else {
-                        log("[" + sub + "] ACCEPT: voy ganando '" + libro + "' a " + precio);
-                        actualizar(sub, libro, precio, "Voy ganando");
+                    if (accion instanceof Pujar) {
+                        Pujar p = (Pujar) accion;
+                        log("[" + sub + "] ACCEPT: mi puja por '" + p.getLibro().getTitulo() + "' a " + p.getPrecio() + " es la buena");
+                        actualizar(sub, p.getLibro().getTitulo(), p.getPrecio(), "Voy ganando");
                     }
                     break;
-                // REJECT = otro comprador ha pujado antes, el vendedor rechaza la propuesta del comprador
+                // REJECT = el vendedor rechaza nuestra puja (otro pujo antes o llego tarde). Contenido: la Pujar que propusimos
                 case ACLMessage.REJECT_PROPOSAL:
-                    // Si el vendedor nos comunica que otro comprador ha pujado antes, actualizamos la GUI con el estado "Va ganando otro".
-                    log("[" + sub + "] REJECT: otro comprador pujo antes a " + precio
-                            + (Protocolo.FUERA_DE_TIEMPO.equals(tipo) ? " (puja fuera de tiempo)" : ""));
-                    actualizar(sub, libro, precio, "Va ganando otro");
-                    break;
-                // INFORM = el vendedor nos comunica el inicio de la subasta, su fin, que ha quedado desierta o que ha sido cancelada
-                case ACLMessage.INFORM:
-                    // Procesa los mensajes de tipo INFORM: inicio, fin, desierta o cancelada
-                    procesarInform(sub, tipo, libro, c, vendedor);
-                    break;
-                // El vendedor solicita el pago/confirmación final tras haber ganado la subasta
-                case ACLMessage.REQUEST:
-                    // Si el vendedor nos solicita el pago tras haber ganado la subasta, procesamos el pago y enviamos un INFORM de confirmación.
-                    if (Protocolo.PAGAR.equals(tipo)) {
-                        pagar(msg, libro, precio);
-                    } else {
-                        noEntendido(msg);
+                    if (accion instanceof Pujar) {
+                        Pujar p = (Pujar) accion;
+                        log("[" + sub + "] REJECT: mi puja por '" + p.getLibro().getTitulo() + "' a " + p.getPrecio() + " no cuenta");
+                        actualizar(sub, p.getLibro().getTitulo(), p.getPrecio(), "Va ganando otro");
                     }
+                    break;
+                // INFORM = el vendedor cuenta un hecho: inicio, adjudicacion, desierta o cancelada. Contenido: un predicado
+                case ACLMessage.INFORM:
+                    procesarInform(msg, sub, contenido, vendedor);
+                    break;
+                // REQUEST = el vendedor pide al ganador que pague. Contenido: Pagar(libro, precio)
+                case ACLMessage.REQUEST:
+                    if (accion instanceof Pagar) pagar(msg, (Pagar) accion);
+                    else noEntendido(msg);
                     break;
                 // Cualquier otra performativa no esperada dentro del protocolo de subasta se envia NOT_UNDERSTOOD al vendedor y se ignora
                 default:
@@ -220,9 +223,11 @@ public class CompradorAgent extends Agent {
         }
 
         /** Las dos comprobaciones del comprador reactivo. */
-        private void responderCFP(ACLMessage cfp, String libro, int precio) {
+        private void responderCFP(ACLMessage cfp, Pujar oferta) {
             String sub = cfp.getConversationId(); // cogemos el conversation-id = identificador conversación(subasta)
-            String clave = (libro == null) ? null : buscarClave(libro); // busca el libro en la lista de intereses
+            String libro = oferta.getLibro().getTitulo();
+            int precio = oferta.getPrecio();
+            String clave = buscarClave(libro); // busca el libro en la lista de intereses
             if (!enSala) return;              // ha salido de la sala: no participa
 
             if (clave == null) {              //Si el libro no le interesa, no hace nada (no responde al CFP)
@@ -233,48 +238,63 @@ public class CompradorAgent extends Agent {
                 ACLMessage propose = cfp.createReply(); //Crea un mensaje de respuesta al CFP
                 propose.setPerformative(ACLMessage.PROPOSE); //El comprador propone pujar por el libro
                 propose.setProtocol(Protocolo.PROTOCOLO);  //Establecemos el protocolo FIPA_ENGLISH_AUCTION
-                propose.setContent(Protocolo.PUJA + ";libro=" + libro + ";precio=" + precio);
+                // Contenido: la accion Pujar(libro, precio), hecha por este comprador
+                Pujar puja = new Pujar();
+                puja.setLibro(Protocolo.libro(libro));
+                puja.setPrecio(precio);
+                Protocolo.rellenar(myAgent, propose, new Action(getAID(), puja));
                 myAgent.send(propose);
                 log("[" + sub + "] CFP '" + libro + "' a " + precio + " -> PROPOSE (levanto la mano)");
                 actualizar(sub, libro, precio, "He pujado " + precio); //Actualiza la interfaz GUI con el estado de la subasta
             } else {
                 // Opcion A: el que no acepta el precio no envia nada
-                log("[" + sub + "] CFP '" + libro + "' a " + precio
-                        + " -> supera mi maximo, no pujo");
+                log("[" + sub + "] CFP '" + libro + "' a " + precio + " -> supera mi maximo, no pujo");
                 actualizar(sub, libro, precio, "Retirado (supera mi maximo)");
             }
         }
 
-        private void procesarInform(String sub, String tipo, String libro, String c, String vendedor) {
-            boolean interesa = libro != null && buscarClave(libro) != null;
-            if (Protocolo.INICIO.equals(tipo)) {
-                int salida = Protocolo.campoEntero(c, "precio-salida");
+        /** INFORM: el contenido es un predicado; se mira de cual se trata con instanceof. */
+        private void procesarInform(ACLMessage msg, String sub, ContentElement contenido, String vendedor) {
+            if (contenido instanceof SubastaIniciada) {
+                SubastaIniciada inicio = (SubastaIniciada) contenido;
+                String libro = inicio.getLibro().getTitulo();
+                boolean interesa = buscarClave(libro) != null;
                 log("[" + sub + "] INFORM: " + vendedor + " inicia subasta de '" + libro
-                        + "' (salida " + salida + ")" + (interesa ? " -> ME INTERESA" : ""));
-                if (interesa) actualizar(sub, libro, salida, "Subasta iniciada");
-            } else if (Protocolo.FIN.equals(tipo)) {
-                String ganador = Protocolo.campo(c, "ganador");
-                int precio = Protocolo.campoEntero(c, "precio");
-                boolean soyYo = getLocalName().equals(ganador);
-                log("[" + sub + "] INFORM: fin de subasta de '" + libro + "', gana " + ganador
-                        + " por " + precio + (soyYo ? " -> SOY YO" : ""));
-                actualizarSiSigo(sub, libro, precio, soyYo ? "GANADA" : "Perdida (gana " + ganador + ")");
-            } else if (Protocolo.DESIERTA.equals(tipo)) {
+                        + "' (salida " + inicio.getPrecioSalida() + ")" + (interesa ? " -> ME INTERESA" : ""));
+                if (interesa) actualizar(sub, libro, inicio.getPrecioSalida(), "Subasta iniciada");
+            } else if (contenido instanceof SubastaAdjudicada) {
+                SubastaAdjudicada fin = (SubastaAdjudicada) contenido;
+                String libro = fin.getLibro().getTitulo();
+                boolean soyYo = getLocalName().equals(fin.getGanador());
+                log("[" + sub + "] INFORM: fin de subasta de '" + libro + "', gana " + fin.getGanador()
+                        + " por " + fin.getPrecio() + (soyYo ? " -> SOY YO" : ""));
+                actualizarSiSigo(sub, libro, fin.getPrecio(), soyYo ? "GANADA" : "Perdida (gana " + fin.getGanador() + ")");
+            } else if (contenido instanceof SubastaDesierta) {
+                String libro = ((SubastaDesierta) contenido).getLibro().getTitulo();
                 log("[" + sub + "] INFORM: la subasta de '" + libro + "' queda desierta");
                 actualizarSiSigo(sub, libro, -1, "Desierta"); // Actualiza la GUI solo si el comprador sigue la subasta (le interesa el libro)
-            } else if (Protocolo.CANCELADA.equals(tipo)) {
+            } else if (contenido instanceof SubastaCancelada) {
+                String libro = ((SubastaCancelada) contenido).getLibro().getTitulo();
                 log("[" + sub + "] INFORM: la subasta de '" + libro + "' se ha cancelado");
                 actualizarSiSigo(sub, libro, -1, "Cancelada");
+            } else {
+                noEntendido(msg);
             }
         }
 
         /** REQUEST del vendedor al ganador: se paga y se confirma con un INFORM. */
-        private void pagar(ACLMessage request, String libro, int precio) {
+        private void pagar(ACLMessage request, Pagar orden) {
+            String libro = orden.getLibro().getTitulo();
+            int precio = orden.getPrecio();
             //createReply() crea un mensaje con los campos de cabecera (sender, receiver, conversation-id, ...) ya rellenados para responder al mensaje recibido
             ACLMessage inform = request.createReply();
             inform.setPerformative(ACLMessage.INFORM);
             inform.setProtocol(Protocolo.PROTOCOLO);
-            inform.setContent(Protocolo.PAGO_HECHO + ";libro=" + libro + ";precio=" + precio);
+            // Contenido: predicado PagoRealizado(libro, precio)
+            PagoRealizado pago = new PagoRealizado();
+            pago.setLibro(Protocolo.libro(libro));
+            pago.setPrecio(precio);
+            Protocolo.rellenar(myAgent, inform, pago);
             myAgent.send(inform);
             quitarInteres(libro); // ya lo tiene, deja de interesarle
             log("[" + request.getConversationId() + "] *** COMPRADO '" + libro + "' por "

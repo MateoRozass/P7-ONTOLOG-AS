@@ -1,4 +1,4 @@
-# Práctica: subasta inglesa de libros con JADE
+# Práctica 7: subasta inglesa de libros con JADE y ontologías
 
 Sistema multiagente con un **vendedor** que subasta libros y varios **compradores**, siguiendo el protocolo **FIPA English Auction** (XC00031F).
 
@@ -6,7 +6,8 @@ Sistema multiagente con un **vendedor** que subasta libros y varios **compradore
 
 ```
 src/subastas/
-  Protocolo.java         constantes (protocolo, 10 s por ronda...) y lectura del contenido
+  Protocolo.java         constantes (protocolo, 10 s por ronda...) y uso de la ontología
+  ontologia/             la ontología: OntologiaSubastas + beans (Libro, Pujar, Pagar, predicados)
   VendedorAgent.java     agente vendedor: crea una SubastaBehaviour por libro
   SubastaBehaviour.java  UNA subasta de UN libro (máquina de estados)
   CompradorAgent.java    agente comprador reactivo
@@ -14,6 +15,7 @@ src/subastas/
   CompradorGUI.java      interfaz del comprador
 sniffer.properties       el Sniffer espía solo a vendedor* y comprador*
 lib/                     aquí va el jade.jar de la asignatura
+protege/                 proyecto de Protégé con el diseño de la ontología (ver PROTEGE.md)
 ```
 
 ## Compilar y ejecutar
@@ -73,6 +75,6 @@ En comprador2 añade `Hobbit` con máximo 50. No pasa nada (no hay subasta). Des
 
 ## Leer el Sniffer
 
-Cada subasta es una conversación y cada mensaje lleva el protocolo `fipa-auction-english`. Haciendo doble clic en una flecha se ve el mensaje completo (conversation-id, reply-with/in-reply-to y contenido, por ejemplo `cfp;libro=Dune;precio=25;ronda=2`).
+Cada subasta es una conversación y cada mensaje lleva el protocolo `fipa-auction-english`, el lenguaje `fipa-sl` y la ontología `OntologiaSubastas`. Haciendo doble clic en una flecha se ve el mensaje completo (conversation-id, reply-with/in-reply-to y contenido en SL, por ejemplo `((action (agent-identifier :name vendedor@...) (Pujar :libro (Libro :titulo Dune) :precio 25)))`).
 
 Las flechas `REQUEST`/`INFORM` con la columna **Other** son las consultas del vendedor al **DF** (páginas amarillas) para saber qué compradores hay en la sala en cada ronda.

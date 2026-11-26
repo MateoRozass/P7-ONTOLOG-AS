@@ -35,6 +35,8 @@ public class VendedorAgent extends Agent {
     @Override
     protected void setup() {
         log("Vendedor " + getLocalName() + " listo");
+        // Registra el lenguaje SL y la ontologia de la subasta en su ContentManager
+        Protocolo.registrarOntologia(this);
         //Abre su interfaz grafica
         if (!GraphicsEnvironment.isHeadless()) {
             gui = new VendedorGUI(this);
@@ -171,7 +173,8 @@ public class VendedorAgent extends Agent {
                 if (msg.getPerformative() == ACLMessage.PROPOSE) {
                     ACLMessage r = msg.createReply();
                     r.setPerformative(ACLMessage.REJECT_PROPOSAL);
-                    r.setContent(Protocolo.FUERA_DE_TIEMPO);
+                    r.setProtocol(Protocolo.PROTOCOLO);
+                    r.setContent(msg.getContent()); // se rechaza la misma accion Pujar que propuso
                     send(r);
                 }
                 log("Mensaje tardio de " + quien + " para " + msg.getConversationId() + " (subasta terminada)");

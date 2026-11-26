@@ -1,6 +1,15 @@
 package subastas;
 
+import jade.content.ContentElement;
+import jade.content.lang.Codec;
+import jade.content.lang.sl.SLCodec;
+import jade.content.onto.OntologyException;
+import jade.content.onto.basic.Action;
+import jade.core.Agent;
 import jade.domain.FIPANames;
+import jade.lang.acl.ACLMessage;
+import subastas.ontologia.Libro;
+import subastas.ontologia.OntologiaSubastas;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -8,10 +17,8 @@ import java.util.Date;
 /**
  * Constantes y utilidades compartidas por el vendedor y los compradores.
  *
- * El contenido de los mensajes es texto con el formato
- *     tipo;clave=valor;clave=valor
- * para que se lea bien en el Sniffer. Por ejemplo:
- *     cfp;libro=Dune;precio=25;ronda=2
+ * En la practica 7 el contenido de los mensajes ya no es texto inventado por nosotros,
+ * sino objetos de la ontologia (paquete subastas.ontologia) codificados en lenguaje SL.
  */
 public final class Protocolo {
 
@@ -27,47 +34,61 @@ public final class Protocolo {
     /** Tiempo maximo que el vendedor espera la confirmacion del pago del ganador. */
     public static final long TIEMPO_PAGO = 10_000;
 
-    // Primer campo del contenido de cada mensaje
-    public static final String INICIO = "inicio-subasta";
-    public static final String CFP = "cfp";
-    public static final String PUJA = "puja";
-    public static final String VAS_GANANDO = "vas-ganando";
-    public static final String VA_GANANDO_OTRO = "va-ganando-otro";
-    public static final String GANADOR = "ganador";
-    public static final String FIN = "fin-subasta";
-    public static final String CANCELADA = "subasta-cancelada";
-    public static final String DESIERTA = "subasta-desierta";
-    public static final String PAGAR = "pagar";
-    public static final String PAGO_HECHO = "pago-realizado";
-    public static final String FUERA_DE_TIEMPO = "puja-fuera-de-tiempo";
-
     private Protocolo() { }
 
-    /** Devuelve el tipo del contenido (lo que va antes del primer ';'). */
-    public static String tipo(String contenido) {
-        if (contenido == null) return "";
-        return contenido.split(";")[0].trim();   // "cfp;libro=Dune;precio=25" -> "cfp"
+    // ------------------------------------------------------------------
+    // Ontologia
+    // ------------------------------------------------------------------
+
+    /**
+     * Registra en el ContentManager del agente el lenguaje (SL) y la ontologia.
+     * Se llama en el setup() de cada agente: sin esto no puede usar fillContent/extractContent.
+     */
+    public static void registrarOntologia(Agent agente) {
+        agente.getContentManager().registerLanguage(new SLCodec());
+        agente.getContentManager().registerOntology(OntologiaSubastas.getInstance());
     }
 
-    /** Devuelve el valor de una clave del contenido, o null si no esta. campo(contenido, "precio") busca precio= y devuelve "25" */
-    public static String campo(String contenido, String clave) {
-        if (contenido == null) return null;
-        for (String parte : contenido.split(";")) {      // "precio=25"
-            String[] claveValor = parte.split("=");       // ["precio", "25"]
-            if (claveValor.length == 2 && claveValor[0].trim().equals(clave)) {
-                return claveValor[1].trim();              // "25"
-            }
-        }
-        return null;
-    }
-
-    /** Igual que campo(), pero convierte a entero (-1 si no es valido).*/
-    public static int campoEntero(String contenido, String clave) {
+    /**
+     * Mete un objeto de la ontologia en el contenido del mensaje (objeto Java -> texto SL).
+     * Indica tambien en el mensaje que lenguaje y que ontologia se usan, como pide FIPA.
+     */
+    public static void rellenar(Agent agente, ACLMessage msg, ContentElement contenido) {
+        msg.setLanguage(FIPANames.ContentLanguage.FIPA_SL);
+        msg.setOntology(OntologiaSubastas.ONTOLOGY_NAME);
         try {
-            return Integer.parseInt(campo(contenido, clave));
-        } catch (Exception e) {
-            return -1;
+            agente.getContentManager().fillContent(msg, contenido);
+        } catch (Codec.CodecException | OntologyException e) {
+            System.out.println("Error al rellenar el contenido: " + e.getMessage());
         }
+    }
+
+    /**
+     * Saca el objeto de la ontologia del contenido de un mensaje (texto SL -> objeto Java).
+     * Devuelve null si el mensaje no usa nuestra ontologia o su contenido no la cumple.
+     */
+    public static ContentElement extraer(Agent agente, ACLMessage msg) {
+        if (!OntologiaSubastas.ONTOLOGY_NAME.equals(msg.getOntology())) return null;
+        try {
+            return agente.getContentManager().extractContent(msg);
+        } catch (Codec.CodecException | OntologyException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Las AgentAction (Pujar, Pagar) viajan envueltas en un Action(quien, accion).
+     * Esto devuelve la accion de dentro, o null si el contenido no es una accion.
+     */
+    public static Object accion(ContentElement contenido) {
+        return (contenido instanceof Action) ? ((Action) contenido).getAction() : null;
+    }
+
+    /** Crea el concepto Libro con su titulo. */
+    public static Libro libro(String titulo) {
+        Libro l = new Libro();
+        l.setTitulo(titulo);
+        return l;
     }
 
     /** Hora actual en formato HH:mm:ss para los mensajes de log. */

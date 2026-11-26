@@ -1,9 +1,13 @@
 package subastas;
 
+import jade.content.ContentElement;
+import jade.content.onto.basic.Action;
 import jade.core.AID;
 import jade.core.behaviours.Behaviour;
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
+
+import subastas.ontologia.*;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -90,8 +94,13 @@ public class SubastaBehaviour extends Behaviour {
     /** inform-start-of-auction a todos los compradores de la sala y primera ronda. */
     private void iniciar() {
         List<AID> compradores = vendedor.buscarCompradores(); // Se consulta el DF para ver quienes estan en la sala
-        // Se envia un INFORM de iniicio de subasta a todos los compradores de la sala con el libro, precio de salida e incremento
-        enviar(ACLMessage.INFORM, compradores, Protocolo.INICIO + ";libro=" + libro + ";precio-salida=" + precio + ";incremento=" + incremento);
+        // Se envia un INFORM de inicio de subasta a todos los compradores de la sala.
+        // Contenido: predicado SubastaIniciada(libro, precioSalida, incremento)
+        SubastaIniciada inicio = new SubastaIniciada();
+        inicio.setLibro(Protocolo.libro(libro));
+        inicio.setPrecioSalida(precio);
+        inicio.setIncremento(incremento);
+        enviar(ACLMessage.INFORM, compradores, inicio);
         log("INFORM inicio de subasta enviado a " + compradores.size() + " compradores " + "(precio de salida " + precio + ", incremento " + incremento + ")");
         nuevaRonda();
     }
@@ -154,8 +163,12 @@ public class SubastaBehaviour extends Behaviour {
         // IMPORTANTE, Se consulta el DF en cada ronda, asi los que entran reciben el CFP
         // y los que salen dejan de recibirlo.
         List<AID> compradores = vendedor.buscarCompradores();
-        //Enviar el Call For Proposal (CFP) a todos los compradores de la sala con el libro, precio y ronda actual
-        ACLMessage cfp = crearMensaje(ACLMessage.CFP, compradores, Protocolo.CFP + ";libro=" + libro + ";precio=" + precio + ";ronda=" + ronda);
+        //Enviar el Call For Proposal (CFP) a todos los compradores de la sala.
+        // Contenido: accion Pujar(libro, precio), envuelta en un Action con el AID de quien la envia
+        Pujar pujar = new Pujar();
+        pujar.setLibro(Protocolo.libro(libro));
+        pujar.setPrecio(precio);
+        ACLMessage cfp = crearMensaje(ACLMessage.CFP, compradores, new Action(myAgent.getAID(), pujar));
         cfp.setReplyWith(replyWithRonda); // Se pone reply-with para que los compradores puedan indicar a que ronda responde su PROPOSE
         cfp.setReplyByDate(new Date(finRonda)); // Se pone reply-by para que los compradores sepan que tienen 10 s para responder
         myAgent.send(cfp);
@@ -174,7 +187,10 @@ public class SubastaBehaviour extends Behaviour {
             case ACLMessage.PROPOSE:
                 // in-reply-to dice a que ronda responde: si no es la actual, llega tarde
                 boolean deEstaRonda = replyWithRonda.equals(msg.getInReplyTo()); // comrpobamos si el mensaje es de la ronda actual o de una ronda anterior
-                if (!deEstaRonda) {
+                if (!esPuja(msg)) {
+                    // El contenido no cumple la ontologia (no es una accion Pujar): no se entiende
+                    noEntendido(msg);
+                } else if (!deEstaRonda) {
                     //Envia un REJECT al PROPOSE que ha llegado tarde (no es de la ronda actual)
                     rechazarPujaFueraDeTiempo(msg);
                 } else if (yaHaPujado(msg.getSender())) {
@@ -191,10 +207,7 @@ public class SubastaBehaviour extends Behaviour {
                 break;
             default:
                 // Si el mensaje no es PROPOSE ni NOT_UNDERSTOOD, se responde con NOT_UNDERSTOOD
-                ACLMessage resp = msg.createReply();
-                resp.setPerformative(ACLMessage.NOT_UNDERSTOOD);
-                myAgent.send(resp);
-                log("Mensaje inesperado de " + quien + ": se responde NOT_UNDERSTOOD");
+                noEntendido(msg);
         }
     }
 
@@ -207,7 +220,9 @@ public class SubastaBehaviour extends Behaviour {
             if (lider == null) {
                 // Nadie ha pujado nunca, no hay ronda anterior de la que sacar ganador.
                 // La subasta se cierra desierta.
-                enviar(ACLMessage.INFORM, vendedor.buscarCompradores(), Protocolo.DESIERTA + ";libro=" + libro);
+                SubastaDesierta desierta = new SubastaDesierta();
+                desierta.setLibro(Protocolo.libro(libro));
+                enviar(ACLMessage.INFORM, vendedor.buscarCompradores(), desierta);
                 log("Nadie puja al precio de salida: subasta DESIERTA (INFORM a los compradores)");
                 terminar("Desierta (nadie pujo)");
             } else {
@@ -218,7 +233,7 @@ public class SubastaBehaviour extends Behaviour {
         } else if (n == 1) {
             // Un unico comprador interesad, es el ganador, al precio actual
             ACLMessage unica = pujas.get(0);
-            responder(unica, ACLMessage.ACCEPT_PROPOSAL, Protocolo.GANADOR);
+            responder(unica, ACLMessage.ACCEPT_PROPOSAL);
             log("Unica puja: gana " + unica.getSender().getLocalName() + " por " + precio);
             adjudicar(unica.getSender(), precio);
         } else {
@@ -227,9 +242,9 @@ public class SubastaBehaviour extends Behaviour {
             lider = primera.getSender();
             precioLider = precio;
             //Le enviamos un ACCEPT al primero en la puja y un REJECT a todos los demás
-            responder(primera, ACLMessage.ACCEPT_PROPOSAL, Protocolo.VAS_GANANDO);
+            responder(primera, ACLMessage.ACCEPT_PROPOSAL);
             for (int i = 1; i < n; i++) {
-                responder(pujas.get(i), ACLMessage.REJECT_PROPOSAL, Protocolo.VA_GANANDO_OTRO);
+                responder(pujas.get(i), ACLMessage.REJECT_PROPOSAL);
             }
             log("Va ganando " + lider.getLocalName() + " (fue el primero). Se sube el precio a " + (precio + incremento));
             precio += incremento;
@@ -245,12 +260,21 @@ public class SubastaBehaviour extends Behaviour {
         List<AID> compradores = vendedor.buscarCompradores();
         // IMPORTANTE, Por si el ganador ha salido de la sala, que reciba el INFORM de fin de subasta
         if (!compradores.contains(ganador)) compradores.add(ganador);
-        enviar(ACLMessage.INFORM, compradores, Protocolo.FIN + ";libro=" + libro + ";ganador=" + ganador.getLocalName() + ";precio=" + precioFinal);
+        // Contenido: predicado SubastaAdjudicada(libro, ganador, precio)
+        SubastaAdjudicada fin = new SubastaAdjudicada();
+        fin.setLibro(Protocolo.libro(libro));
+        fin.setGanador(ganador.getLocalName());
+        fin.setPrecio(precioFinal);
+        enviar(ACLMessage.INFORM, compradores, fin);
 
         // Solo se envia el REQUEST de pago al ganador, no a todos los compradores
         List<AID> soloGanador = new ArrayList<>(); //lo metemos en una lista porque enviar() espera una lista de receptores
         soloGanador.add(ganador);
-        enviar(ACLMessage.REQUEST, soloGanador, Protocolo.PAGAR + ";libro=" + libro + ";precio=" + precioFinal);
+        // Contenido: accion Pagar(libro, precio). El Action lleva el AID del ganador, que es quien debe hacerla
+        Pagar pagar = new Pagar();
+        pagar.setLibro(Protocolo.libro(libro));
+        pagar.setPrecio(precioFinal);
+        enviar(ACLMessage.REQUEST, soloGanador, new Action(ganador, pagar));
 
         log("INFORM fin de subasta a " + compradores.size() + " compradores y REQUEST de pago a " + ganador.getLocalName());
         estado = Estado.ESPERANDO_PAGO;
@@ -262,7 +286,9 @@ public class SubastaBehaviour extends Behaviour {
     /** Llamado (desde el hilo del agente) cuando se pulsa "Cancelar" en la interfaz. */
     public void cancelar() {
         if (estado != Estado.RONDA && estado != Estado.INICIO) return;
-        enviar(ACLMessage.INFORM, vendedor.buscarCompradores(), Protocolo.CANCELADA + ";libro=" + libro);
+        SubastaCancelada cancelada = new SubastaCancelada();
+        cancelada.setLibro(Protocolo.libro(libro));
+        enviar(ACLMessage.INFORM, vendedor.buscarCompradores(), cancelada);
         log("Subasta CANCELADA por el vendedor");
         terminar("Cancelada");
         restart();
@@ -288,30 +314,47 @@ public class SubastaBehaviour extends Behaviour {
 
     ///Envia un REJECT a un PROPOSE que ha llegado tarde (no es de la ronda actual)
     private void rechazarPujaFueraDeTiempo(ACLMessage msg) {
-        responder(msg, ACLMessage.REJECT_PROPOSAL, Protocolo.FUERA_DE_TIEMPO);
+        responder(msg, ACLMessage.REJECT_PROPOSAL);
         log("PROPOSE de " + msg.getSender().getLocalName() + " fuera de tiempo (no es de la ronda actual): REJECT");
     }
 
-    /** Responde a un PROPOSE manteniendo conversation-id e in-reply-to. */
-    private void responder(ACLMessage propuesta, int performativa, String tipo) {
-        ACLMessage resp = propuesta.createReply();
+    /**
+     * Responde a un PROPOSE con ACCEPT_PROPOSAL o REJECT_PROPOSAL, manteniendo conversation-id e in-reply-to.
+     * El contenido es la misma accion Pujar que propuso el comprador: "acepto / rechazo ESTA puja".
+     */
+    private void responder(ACLMessage propuesta, int performativa) {
+        ACLMessage resp = propuesta.createReply(); // copia tambien el lenguaje y la ontologia
         resp.setPerformative(performativa);
         resp.setProtocol(Protocolo.PROTOCOLO);
-        resp.setContent(tipo + ";libro=" + libro + ";precio=" + Protocolo.campo(propuesta.getContent(), "precio"));
+        resp.setContent(propuesta.getContent());
         myAgent.send(resp);
     }
 
+    /** Comprueba con la ontologia que el contenido del PROPOSE es una accion Pujar. */
+    private boolean esPuja(ACLMessage msg) {
+        ContentElement contenido = Protocolo.extraer(myAgent, msg);
+        return Protocolo.accion(contenido) instanceof Pujar;
+    }
+
+    /** Responde NOT_UNDERSTOOD a un mensaje que no se entiende (requisito FIPA). */
+    private void noEntendido(ACLMessage msg) {
+        ACLMessage resp = msg.createReply();
+        resp.setPerformative(ACLMessage.NOT_UNDERSTOOD);
+        myAgent.send(resp);
+        log("Mensaje no entendido de " + msg.getSender().getLocalName() + ": se responde NOT_UNDERSTOOD");
+    }
+
     /// Crea un mensaje con el conversation-id de esta subasta y lo envia a los receptores
-    private ACLMessage crearMensaje(int performativa, List<AID> receptores, String contenido) {
+    private ACLMessage crearMensaje(int performativa, List<AID> receptores, ContentElement contenido) {
         ACLMessage msg = new ACLMessage(performativa);
         for (AID r : receptores) msg.addReceiver(r); // addReceiver() añade un receptor al mensaje que sirve
         msg.setProtocol(Protocolo.PROTOCOLO);
         msg.setConversationId(id);
-        msg.setContent(contenido);
+        Protocolo.rellenar(myAgent, msg, contenido); // objeto de la ontologia -> contenido del mensaje
         return msg;
     }
 
-    private void enviar(int performativa, List<AID> receptores, String contenido) {
+    private void enviar(int performativa, List<AID> receptores, ContentElement contenido) {
         if (receptores.isEmpty()) return;
         myAgent.send(crearMensaje(performativa, receptores, contenido));
     }

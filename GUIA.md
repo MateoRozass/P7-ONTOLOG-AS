@@ -1,4 +1,78 @@
-# Guía para entender y defender la práctica
+# Guía para entender y defender la práctica 7
+
+La práctica 7 es **la práctica 6 con una ontología para el contenido de los mensajes**. Los agentes, las rondas, el protocolo FIPA English Auction, el DF, las ventanas... todo funciona igual. Lo único que cambia es **qué va dentro de cada mensaje**:
+
+| | Práctica 6 | Práctica 7 |
+|---|---|---|
+| Contenido de un CFP | `cfp;libro=Dune;precio=25;ronda=2` (texto inventado por nosotros) | Objeto `Pujar(libro=Libro(Dune), precio=25)` de la ontología |
+| Cómo se escribe | Concatenando texto | `fillContent()` (objeto Java → texto SL) |
+| Cómo se lee | `tipo()` y `campo()` troceando el texto | `extractContent()` (texto SL → objeto Java) |
+| Si el contenido está mal | No se detecta hasta que algo falla | JADE da error y se responde `NOT_UNDERSTOOD` |
+
+## 0. La ontología
+
+Una ontología es el **vocabulario común** que comparten el vendedor y los compradores: qué "cosas" existen, qué campos tienen y de qué tipo son. Se diseña en **Protégé** y el plugin **OntologyBeanGenerator** genera las clases Java (ver `PROTEGE.md`). Están en el paquete `subastas.ontologia`.
+
+| Elemento | Tipo | Campos | Por qué ese tipo |
+|---|---|---|---|
+| `Libro` | **Concept** | `titulo` (String) | Es una **cosa** que existe |
+| `Pujar` | **AgentAction** | `libro` (Libro), `precio` (int) | Es algo que se **hace**: pujar por un libro a un precio |
+| `Pagar` | **AgentAction** | `libro` (Libro), `precio` (int) | Es algo que se **hace**: pagar el libro ganado |
+| `SubastaIniciada` | **Predicate** | `libro`, `precioSalida` (int), `incremento` (int) | Es un **hecho**: "la subasta de Dune ha empezado a 20" |
+| `SubastaAdjudicada` | **Predicate** | `libro`, `ganador` (String), `precio` (int) | Hecho: "Dune se ha adjudicado a comprador1 por 35" |
+| `SubastaDesierta` | **Predicate** | `libro` | Hecho: "la subasta de Dune ha quedado desierta" |
+| `SubastaCancelada` | **Predicate** | `libro` | Hecho: "la subasta de Dune se ha cancelado" |
+| `PagoRealizado` | **Predicate** | `libro`, `precio` (int) | Hecho: "he pagado 35 por Dune" |
+
+La regla para elegir:
+
+* **INFORM** cuenta un hecho → su contenido es un **Predicate**.
+* **CFP, PROPOSE y REQUEST** piden o proponen hacer algo → su contenido es una **AgentAction**, envuelta en `new Action(AID, accion)` para indicar **quién** la hace.
+* Un **Concept** (`Libro`) nunca va solo: siempre va dentro de una acción o de un predicado.
+
+La clase `OntologiaSubastas` es el "mapa" (los esquemas): dice qué elementos existen y qué campos tiene cada uno. Es un **Singleton** (`getInstance()`), porque la ontología no cambia durante la ejecución. Las demás clases (`Libro`, `Pujar`...) son los **beans**: los objetos con los datos reales.
+
+### Cómo se usa en el código (`Protocolo.java`)
+
+1. **Registrar** el lenguaje y la ontología, en el `setup()` de cada agente:
+
+   ```java
+   Protocolo.registrarOntologia(this);
+   //   getContentManager().registerLanguage(new SLCodec());
+   //   getContentManager().registerOntology(OntologiaSubastas.getInstance());
+   ```
+
+2. **Enviar**: se crea el objeto y se mete en el mensaje.
+
+   ```java
+   Pujar pujar = new Pujar();
+   pujar.setLibro(Protocolo.libro("Dune"));
+   pujar.setPrecio(25);
+   Protocolo.rellenar(myAgent, cfp, new Action(myAgent.getAID(), pujar));
+   //   cfp.setLanguage("fipa-sl");  cfp.setOntology("OntologiaSubastas");
+   //   getContentManager().fillContent(cfp, ...);
+   ```
+
+3. **Recibir**: se saca el objeto del mensaje y se mira qué es con `instanceof`.
+
+   ```java
+   ContentElement contenido = Protocolo.extraer(myAgent, msg);   // getContentManager().extractContent(msg)
+   Object accion = Protocolo.accion(contenido);                  // lo que hay dentro del Action
+   if (accion instanceof Pujar) { ... ((Pujar) accion).getPrecio() ... }
+   ```
+
+   Si el mensaje no usa `OntologiaSubastas` o su contenido no la cumple, `extraer()` devuelve `null` y se responde **NOT_UNDERSTOOD**.
+
+### Cómo se ve en el Sniffer
+
+Los mensajes llevan `language = fipa-sl` y `ontology = OntologiaSubastas`. El contenido está en **SL**, el lenguaje de contenido estándar de FIPA:
+
+```
+CFP     ((action (agent-identifier :name vendedor@...) (Pujar :libro (Libro :titulo Dune) :precio 25)))
+INFORM  ((SubastaAdjudicada (Libro :titulo Dune) comprador1 35))
+```
+
+En los predicados, SL escribe los campos en orden (libro, ganador, precio) sin poner su nombre.
 
 ## 1. La idea en una frase
 
@@ -6,19 +80,19 @@ El vendedor tiene **un comportamiento (`SubastaBehaviour`) por cada libro** que 
 
 ## 2. Los mensajes (protocolo FIPA English Auction)
 
-Todos llevan `protocol = fipa-auction-english` y el `conversation-id` de su subasta.
+Todos llevan `protocol = fipa-auction-english`, `language = fipa-sl`, `ontology = OntologiaSubastas` y el `conversation-id` de su subasta.
 
-| Paso | Performativa | De → a | Contenido de ejemplo | Para qué |
+| Paso | Performativa | De → a | Contenido (ontología) | Para qué |
 |------|--------------|--------|----------------------|----------|
-| 1 | `INFORM` | vendedor → compradores de la sala | `inicio-subasta;libro=Dune;precio-salida=20;incremento=5` | *inform-start-of-auction* del diagrama |
-| 2 | `CFP` | vendedor → compradores de la sala | `cfp;libro=Dune;precio=25;ronda=2` | "¿Quién paga 25?" Lleva `reply-with = …-ronda-2` |
-| 3 | `PROPOSE` | comprador → vendedor | `puja;libro=Dune;precio=25` | Levantar la mano. Lleva `in-reply-to = …-ronda-2` |
-| 4 | `ACCEPT_PROPOSAL` | vendedor → primero que pujó | `vas-ganando…` o `ganador…` | Tu puja es la buena |
-| 4 | `REJECT_PROPOSAL` | vendedor → el resto | `va-ganando-otro…` | Otro pujó antes |
-| 5 | `INFORM` | vendedor → compradores | `fin-subasta;libro=Dune;ganador=comprador1;precio=35` | Fin de subasta (*inform-2*) |
-| 6 | `REQUEST` | vendedor → ganador | `pagar;libro=Dune;precio=35` | Cerrar la venta (el *request* del final del diagrama) |
-| 7 | `INFORM` | ganador → vendedor | `pago-realizado;libro=Dune;precio=35` | Venta completada |
-| – | `NOT_UNDERSTOOD` | cualquiera | – | Respuesta a un mensaje que no se entiende (requisito FIPA) |
+| 1 | `INFORM` | vendedor → compradores de la sala | `SubastaIniciada(Libro(Dune), 20, 5)` | *inform-start-of-auction* del diagrama |
+| 2 | `CFP` | vendedor → compradores de la sala | `Action(vendedor, Pujar(Libro(Dune), 25))` | "¿Quién puja 25?" Lleva `reply-with = …-ronda-2` |
+| 3 | `PROPOSE` | comprador → vendedor | `Action(comprador, Pujar(Libro(Dune), 25))` | Levantar la mano. Lleva `in-reply-to = …-ronda-2` |
+| 4 | `ACCEPT_PROPOSAL` | vendedor → primero que pujó | La misma `Pujar` que propuso | Tu puja es la buena |
+| 4 | `REJECT_PROPOSAL` | vendedor → el resto | La misma `Pujar` que propuso | Tu puja no cuenta (otro pujó antes, o llegó tarde) |
+| 5 | `INFORM` | vendedor → compradores | `SubastaAdjudicada(Libro(Dune), comprador1, 35)` (o `SubastaDesierta`, `SubastaCancelada`) | Fin de subasta (*inform-2*) |
+| 6 | `REQUEST` | vendedor → ganador | `Action(ganador, Pagar(Libro(Dune), 35))` | Cerrar la venta (el *request* del final del diagrama) |
+| 7 | `INFORM` | ganador → vendedor | `PagoRealizado(Libro(Dune), 35)` | Venta completada |
+| – | `NOT_UNDERSTOOD` | cualquiera | – | Respuesta a un mensaje que no se entiende o no cumple la ontología (requisito FIPA) |
 
 **Por qué hay ACCEPT/REJECT en cada ronda:** lo dice la propia especificación FIPA. En una sala física todos ven quién levanta la mano, pero entre agentes no, así que cada pujador necesita saber si su puja ha sido la aceptada.
 
@@ -94,6 +168,14 @@ Los intereses del comprador se modifican desde los dos hilos, así que están en
 | El ganador responde al REQUEST directamente con INFORM, sin AGREE | El pago es inmediato; FIPA-Request permite omitir el AGREE | Mandar AGREE + INFORM |
 | Los libros se ponen a la venta desde la ventana del vendedor en cualquier momento (los argumentos son solo un atajo) | Lo pidió el profesor | – |
 
+**Decisiones de la ontología (práctica 7):**
+
+| Decisión | Por qué | Alternativa |
+|---|---|---|
+| `ganador` es un `String` (el nombre del agente) | Es lo más sencillo, y el comprador solo necesita compararlo con su nombre | Usar el concepto `AID` que trae la ontología base de JADE |
+| ACCEPT/REJECT llevan la misma acción `Pujar` que propuso el comprador | En FIPA, la aceptación o el rechazo se refieren a una propuesta concreta | Crear predicados propios (`VasGanando`, `PujaFueraDeTiempo`...) |
+| La ronda no va en el contenido | Ya la identifica el `reply-with` del CFP | Añadir un slot `ronda` a `Pujar` |
+
 **Supuestos de los apuntes (no se controlan):** el comprador que va ganando no se va; el vendedor es honesto; un comprador puede estar en varias subastas, incluso del mismo libro.
 
 ## 10. Varios vendedores
@@ -105,6 +187,9 @@ No hace falta cambiar nada: el conversation-id incluye el nombre del vendedor (`
 * **¿Cómo sabe el vendedor que se ha acabado la ronda?** Por tiempo: a los 10 s (`finRonda`). Con la opción A no puede saberlo antes.
 * **¿Qué pasa si una puja llega tarde?** Su `in-reply-to` no coincide con la ronda actual: se rechaza con REJECT_PROPOSAL.
 * **¿Por qué no usas `blockingReceive`?** Congelaría el único hilo del agente y pararía las otras subastas.
+* **¿Qué es una ontología y para qué la usáis?** Es el vocabulario común de los agentes: define que existe un Libro con un título, la acción Pujar con un libro y un precio, etc. Gracias a ella los mensajes llevan objetos con una estructura fija en vez de texto inventado, y si un mensaje no la cumple se detecta (NOT_UNDERSTOOD).
+* **¿Por qué SubastaAdjudicada es un Predicate y Pujar una AgentAction?** Porque un INFORM cuenta un hecho (verdadero o falso) y un CFP/PROPOSE propone hacer algo.
+* **¿Qué hace `fillContent` / `extractContent`?** Convierten el objeto Java en texto SL para meterlo en el mensaje, y al revés.
 * **¿Dónde está el máximo del comprador?** Solo en su mapa `intereses`. Nunca se envía.
 * **¿Cómo entra y sale un comprador?** Registrándose y dándose de baja en el DF. El vendedor consulta el DF en cada ronda.
 * **¿Quién gana si pujan varios a la vez?** El primero cuyo PROPOSE llega a la cola del vendedor (lista `pujas` en orden de llegada).

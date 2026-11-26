@@ -1,0 +1,2 @@
+Aqui va el proyecto de Protege con el diseno de la ontologia (OntologiaSubastas.pprj, .pont y .pins).
+Ver PROTEGE.md.
