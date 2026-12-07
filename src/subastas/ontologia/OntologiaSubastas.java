@@ -10,10 +10,10 @@ import jade.content.schema.*;
  */
 /*
  * Generado por el OntologyBeanGenerator de Protege con dos cambios hechos a mano:
- *  1. Nombre: el generador la llamo IbrowOntology ("ibrow"); se ha renombrado a OntologiaSubastas.
+ *  1. Nombre, el generador la llamo IbrowOntology ("ibrow"), se ha renombrado a OntologiaSubastas.
  *  2. En add(...) se registran las clases impl.DefaultXxx en vez de las interfaces Xxx.
  *     Los objetos que se envian son DefaultXxx, y JADE busca en la ontologia la clase
- *     exacta del objeto: con la interfaz registrada daba "No schema found for class".
+ *     exacta del objeto, con la interfaz registrada daba "No schema found for class".
  */
 public class OntologiaSubastas extends jade.content.onto.Ontology  {
 

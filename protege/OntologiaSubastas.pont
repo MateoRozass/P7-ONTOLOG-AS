@@ -1,4 +1,4 @@
-; Thu Nov 26 22:54:03 CET 2026
+; Mon Dec 07 13:35:14 CET 2026
 ; 
 ;+ (version "3.4.8")
 ;+ (build "Build 629")
@@ -229,6 +229,19 @@
 ;+		(cardinality 1 1)
 		(create-accessor read-write)))
 
+(defclass Ofertar
+	(is-a AgentAction)
+	(role concrete)
+	(single-slot precio
+		(type INTEGER)
+;+		(cardinality 1 1)
+		(create-accessor read-write))
+	(single-slot libro
+		(type INSTANCE)
+;+		(allowed-classes Libro)
+;+		(cardinality 1 1)
+		(create-accessor read-write)))
+
 (defclass Libro
 	(is-a Concept)
 	(role concrete)
@@ -305,3 +318,20 @@
 ;+		(allowed-classes Libro)
 ;+		(cardinality 1 1)
 		(create-accessor read-write)))
+
+(defclass PujaAceptada
+	(is-a Predicate)
+	(role concrete)
+	(single-slot precio
+		(type INTEGER)
+;+		(cardinality 1 1)
+		(create-accessor read-write))
+	(single-slot libro
+		(type INSTANCE)
+;+		(allowed-classes Libro)
+;+		(cardinality 1 1)
+		(create-accessor read-write)))
+
+(defclass PujaRechazada
+	(is-a Predicate)
+	(role concrete))

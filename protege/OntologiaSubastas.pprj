@@ -1,4 +1,4 @@
-; Thu Nov 26 22:54:03 CET 2026
+; Mon Dec 07 13:35:14 CET 2026
 ; 
 ;+ (version "3.4.8")
 ;+ (build "Build 629")
@@ -6,8 +6,8 @@
 ([BROWSER_SLOT_NAMES] of  Property_List
 
 	(properties
-		[OntologiaSubastas_ProjectKB_Class10050]
-		[OntologiaSubastas_ProjectKB_Class10051]))
+		[OntologiaSubastas_ProjectKB_Class17]
+		[OntologiaSubastas_ProjectKB_Class18]))
 
 ([CLSES_TAB] of  Widget
 
@@ -23,42 +23,6 @@
 	(widget_class_name "edu.stanford.smi.protegex.owl.ui.widget.OWLFormsTab"))
 
 ([ejemploOntologia_ProjectKB_Class10] of  Property_List
-)
-
-([ejemploOntologia_ProjectKB_Class10004] of  Widget
-
-	(is_hidden TRUE)
-	(property_list [ejemploOntologia_ProjectKB_Class10005])
-	(widget_class_name "edu.stanford.smi.protege.query.LuceneQueryPlugin"))
-
-([ejemploOntologia_ProjectKB_Class10005] of  Property_List
-)
-
-([ejemploOntologia_ProjectKB_Class10006] of  Widget
-
-	(is_hidden TRUE)
-	(property_list [ejemploOntologia_ProjectKB_Class10007])
-	(widget_class_name "org.protege.owl.mm.protege3.MappingMasterTab"))
-
-([ejemploOntologia_ProjectKB_Class10007] of  Property_List
-)
-
-([ejemploOntologia_ProjectKB_Class10008] of  Widget
-
-	(is_hidden TRUE)
-	(property_list [ejemploOntologia_ProjectKB_Class10009])
-	(widget_class_name "org.protege.owl.axiome.ui.AxiomeTab"))
-
-([ejemploOntologia_ProjectKB_Class10009] of  Property_List
-)
-
-([ejemploOntologia_ProjectKB_Class10010] of  Widget
-
-	(is_hidden TRUE)
-	(property_list [ejemploOntologia_ProjectKB_Class10011])
-	(widget_class_name "edu.stanford.smi.protegex.changeanalysis.ChangeAnalysisTab"))
-
-([ejemploOntologia_ProjectKB_Class10011] of  Property_List
 )
 
 ([ejemploOntologia_ProjectKB_Class11] of  Widget
@@ -372,7 +336,7 @@
 	(property_list [ProjectKB_7094_00037])
 	(widget_class_name "edu.stanford.smi.protege.widget.InstancesTab"))
 
-([KB_046027_Class3] of  Map
+([KB_676017_Class3] of  Map
 )
 
 ([KB_883944_Instance_0] of  Property_List
@@ -746,36 +710,72 @@
 	(x 0)
 	(y 120))
 
-([OntologiaSubastas_ProjectKB_Class10050] of  String
+([OntologiaSubastas_ProjectKB_Class10] of  Widget
+
+	(is_hidden TRUE)
+	(property_list [OntologiaSubastas_ProjectKB_Class11])
+	(widget_class_name "edu.stanford.smi.protegex.changeanalysis.ChangeAnalysisTab"))
+
+([OntologiaSubastas_ProjectKB_Class11] of  Property_List
+)
+
+([OntologiaSubastas_ProjectKB_Class17] of  String
 
 	(name ":PAL-CONSTRAINT")
 	(string_value "%3APAL-NAME"))
 
-([OntologiaSubastas_ProjectKB_Class10051] of  String
+([OntologiaSubastas_ProjectKB_Class18] of  String
 
 	(name ":META-CLASS")
 	(string_value "%3ANAME"))
 
-([OntologiaSubastas_ProjectKB_Class10052] of  Map_Entry
+([OntologiaSubastas_ProjectKB_Class19] of  Map_Entry
 
 	(key "suppress_instance_counting")
 	(key_class "java.lang.String")
 	(value "false")
 	(value_class "java.lang.String"))
 
-([OntologiaSubastas_ProjectKB_Class10053] of  Map_Entry
+([OntologiaSubastas_ProjectKB_Class20] of  Map_Entry
 
 	(key "change_tracking_active")
 	(key_class "java.lang.String")
 	(value "false")
 	(value_class "java.lang.String"))
 
-([OntologiaSubastas_ProjectKB_Class10054] of  Map_Entry
+([OntologiaSubastas_ProjectKB_Class21] of  Map_Entry
 
 	(key "add_name_on_instance_form")
 	(key_class "java.lang.String")
 	(value "false")
 	(value_class "java.lang.String"))
+
+([OntologiaSubastas_ProjectKB_Class4] of  Widget
+
+	(is_hidden TRUE)
+	(property_list [OntologiaSubastas_ProjectKB_Class5])
+	(widget_class_name "edu.stanford.smi.protege.query.LuceneQueryPlugin"))
+
+([OntologiaSubastas_ProjectKB_Class5] of  Property_List
+)
+
+([OntologiaSubastas_ProjectKB_Class6] of  Widget
+
+	(is_hidden TRUE)
+	(property_list [OntologiaSubastas_ProjectKB_Class7])
+	(widget_class_name "org.protege.owl.mm.protege3.MappingMasterTab"))
+
+([OntologiaSubastas_ProjectKB_Class7] of  Property_List
+)
+
+([OntologiaSubastas_ProjectKB_Class8] of  Widget
+
+	(is_hidden TRUE)
+	(property_list [OntologiaSubastas_ProjectKB_Class9])
+	(widget_class_name "org.protege.owl.axiome.ui.AxiomeTab"))
+
+([OntologiaSubastas_ProjectKB_Class9] of  Property_List
+)
 
 ([PAL_FORM_WIDGET] of  Widget
 
@@ -1000,9 +1000,9 @@
 ([SimpleJADEAbstractOntology_ProjectKB_00214] of  Map
 
 	(entries
-		[OntologiaSubastas_ProjectKB_Class10052]
-		[OntologiaSubastas_ProjectKB_Class10053]
-		[OntologiaSubastas_ProjectKB_Class10054]))
+		[OntologiaSubastas_ProjectKB_Class19]
+		[OntologiaSubastas_ProjectKB_Class20]
+		[OntologiaSubastas_ProjectKB_Class21]))
 
 ([SimpleJADEAbstractOntology_ProjectKB_00303] of  Widget
 

@@ -25,10 +25,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * Tiene un conjunto de libros de interes, cada uno con el precio maximo que esta
  * dispuesto a pagar. Ese maximo solo lo conoce el comprador: nunca se envia.
  *
- * Los libros de interes se pueden indicar por argumentos al lanzar el agente
- *     c1:subastas.CompradorAgent(Dune:40, Quijote:60)
- * o en cualquier momento desde su interfaz. No hace falta que exista ya una
- * subasta del libro: cuando el vendedor la empiece, el comprador participara.
  */
 public class CompradorAgent extends Agent {
 
@@ -298,8 +294,7 @@ public class CompradorAgent extends Agent {
             Protocolo.rellenar(myAgent, inform, pago);
             myAgent.send(inform);
             quitarInteres(libro); // ya lo tiene, deja de interesarle
-            log("[" + request.getConversationId() + "] *** COMPRADO '" + libro + "' por "
-                    + precio + " *** (INFORM de pago enviado)");
+            log("[" + request.getConversationId() + "] *** COMPRADO '" + libro + "' por " + precio + " *** (INFORM de pago enviado)");
             actualizar(request.getConversationId(), libro, precio, "COMPRADO por " + precio);
         }
 
