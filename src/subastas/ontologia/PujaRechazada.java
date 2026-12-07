@@ -3,11 +3,17 @@ package subastas.ontologia;
 
 
 /**
-* Protege name: SubastaDesierta
+* Protege name: PujaRechazada
 * @author OntologyBeanGenerator v4.1
 * @version 2026/12/7, 13:39:51
 */
-public interface SubastaDesierta extends jade.content.Predicate {
+public interface PujaRechazada extends jade.content.Predicate {
+
+   /**
+   * Protege name: precio
+   */
+   public void setPrecio(int value);
+   public int getPrecio();
 
    /**
    * Protege name: libro

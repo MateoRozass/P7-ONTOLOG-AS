@@ -8,9 +8,8 @@ import jade.content.onto.basic.Action;
 import jade.core.Agent;
 import jade.domain.FIPANames;
 import jade.lang.acl.ACLMessage;
-import subastas.ontologia.Libro;
-import subastas.ontologia.impl.DefaultLibro;
-import subastas.ontologia.OntologiaSubastas;
+import subastas.ontologia.*;
+import subastas.ontologia.impl.*;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -83,6 +82,27 @@ public final class Protocolo {
      */
     public static Object accion(ContentElement contenido) {
         return (contenido instanceof Action) ? ((Action) contenido).getAction() : null;
+    }
+
+    /**
+     * Contenido del ACCEPT_PROPOSAL / REJECT_PROPOSAL: el predicado PujaAceptada o PujaRechazada
+     * con el libro y el precio de la accion Pujar que llego en el PROPOSE.
+     * Devuelve null si el PROPOSE no trae una Pujar.
+     */
+    public static ContentElement resultadoPuja(Agent agente, ACLMessage propose, boolean aceptada) {
+        Object accion = accion(extraer(agente, propose));
+        if (!(accion instanceof Pujar)) return null;
+        Pujar puja = (Pujar) accion;
+        if (aceptada) {
+            PujaAceptada p = new DefaultPujaAceptada(); // clase generada en ontologia/impl
+            p.setLibro(puja.getLibro());
+            p.setPrecio(puja.getPrecio());
+            return p;
+        }
+        PujaRechazada p = new DefaultPujaRechazada(); // clase generada en ontologia/impl
+        p.setLibro(puja.getLibro());
+        p.setPrecio(puja.getPrecio());
+        return p;
     }
 
     /** Crea el concepto Libro con su titulo. */

@@ -76,6 +76,6 @@ En comprador2 añade `Hobbit` con máximo 50. No pasa nada (no hay subasta). Des
 
 ## Leer el Sniffer
 
-Cada subasta es una conversación y cada mensaje lleva el protocolo `fipa-auction-english`, el lenguaje `fipa-sl` y la ontología `OntologiaSubastas`. Haciendo doble clic en una flecha se ve el mensaje completo (conversation-id, reply-with/in-reply-to y contenido en SL, por ejemplo `((action (agent-identifier :name vendedor@...) (Pujar :libro (Libro :titulo Dune) :precio 25)))`).
+Cada subasta es una conversación y cada mensaje lleva el protocolo `fipa-auction-english`, el lenguaje `fipa-sl` y la ontología `OntologiaSubastas`. Haciendo doble clic en una flecha se ve el mensaje completo (conversation-id, reply-with/in-reply-to y contenido en SL, por ejemplo `((action (agent-identifier :name vendedor@...) (Ofertar :libro (Libro :titulo Dune) :precio 25)))`).
 
 Las flechas `REQUEST`/`INFORM` con la columna **Other** son las consultas del vendedor al **DF** (páginas amarillas) para saber qué compradores hay en la sala en cada ronda.

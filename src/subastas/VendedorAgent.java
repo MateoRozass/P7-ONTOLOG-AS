@@ -1,5 +1,6 @@
 package subastas;
 
+import jade.content.ContentElement;
 import jade.core.AID;
 import jade.core.Agent;
 import jade.core.behaviours.CyclicBehaviour;
@@ -171,10 +172,15 @@ public class VendedorAgent extends Agent {
             if (subastas.containsKey(msg.getConversationId())) {
                 // Mensaje tardio de una subasta que ya ha terminado
                 if (msg.getPerformative() == ACLMessage.PROPOSE) {
+                    ContentElement rechazo = Protocolo.resultadoPuja(myAgent, msg, false); // PujaRechazada(libro, precio)
                     ACLMessage r = msg.createReply();
-                    r.setPerformative(ACLMessage.REJECT_PROPOSAL);
-                    r.setProtocol(Protocolo.PROTOCOLO);
-                    r.setContent(msg.getContent()); // se rechaza la misma accion Pujar que propuso
+                    if (rechazo != null) {
+                        r.setPerformative(ACLMessage.REJECT_PROPOSAL);
+                        r.setProtocol(Protocolo.PROTOCOLO);
+                        Protocolo.rellenar(myAgent, r, rechazo);
+                    } else {
+                        r.setPerformative(ACLMessage.NOT_UNDERSTOOD); // el PROPOSE no trae una Pujar
+                    }
                     send(r);
                 }
                 log("Mensaje tardio de " + quien + " para " + msg.getConversationId() + " (subasta terminada)");

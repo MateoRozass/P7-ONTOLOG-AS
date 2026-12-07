@@ -4,7 +4,7 @@ La práctica 7 es **la práctica 6 con una ontología para el contenido de los m
 
 | | Práctica 6 | Práctica 7 |
 |---|---|---|
-| Contenido de un CFP | `cfp;libro=Dune;precio=25;ronda=2` (texto inventado por nosotros) | Objeto `Pujar(libro=Libro(Dune), precio=25)` de la ontología |
+| Contenido de un CFP | `cfp;libro=Dune;precio=25;ronda=2` (texto inventado por nosotros) | Objeto `Ofertar(libro=Libro(Dune), precio=25)` de la ontología |
 | Cómo se escribe | Concatenando texto | `fillContent()` (objeto Java → texto SL) |
 | Cómo se lee | `tipo()` y `campo()` troceando el texto | `extractContent()` (texto SL → objeto Java) |
 | Si el contenido está mal | No se detecta hasta que algo falla | JADE da error y se responde `NOT_UNDERSTOOD` |
@@ -16,17 +16,20 @@ Una ontología es el **vocabulario común** que comparten el vendedor y los comp
 | Elemento | Tipo | Campos | Por qué ese tipo |
 |---|---|---|---|
 | `Libro` | **Concept** | `titulo` (String) | Es una **cosa** que existe |
-| `Pujar` | **AgentAction** | `libro` (Libro), `precio` (int) | Es algo que se **hace**: pujar por un libro a un precio |
+| `Ofertar` | **AgentAction** | `libro` (Libro), `precio` (int) | Lo **hace** el vendedor en el CFP: ofrecer el libro a un precio |
+| `Pujar` | **AgentAction** | `libro` (Libro), `precio` (int) | Lo **hace** el comprador en el PROPOSE: pujar por el libro a ese precio |
 | `Pagar` | **AgentAction** | `libro` (Libro), `precio` (int) | Es algo que se **hace**: pagar el libro ganado |
 | `SubastaIniciada` | **Predicate** | `libro`, `precioSalida` (int), `incremento` (int) | Es un **hecho**: "la subasta de Dune ha empezado a 20" |
 | `SubastaAdjudicada` | **Predicate** | `libro`, `ganador` (String), `precio` (int) | Hecho: "Dune se ha adjudicado a comprador1 por 35" |
 | `SubastaDesierta` | **Predicate** | `libro` | Hecho: "la subasta de Dune ha quedado desierta" |
 | `SubastaCancelada` | **Predicate** | `libro` | Hecho: "la subasta de Dune se ha cancelado" |
 | `PagoRealizado` | **Predicate** | `libro`, `precio` (int) | Hecho: "he pagado 35 por Dune" |
+| `PujaAceptada` | **Predicate** | `libro`, `precio` (int) | Hecho: "tu puja de 25 por Dune es la que vale" (ACCEPT) |
+| `PujaRechazada` | **Predicate** | `libro`, `precio` (int) | Hecho: "tu puja de 25 por Dune no cuenta" (REJECT) |
 
 La regla para elegir:
 
-* **INFORM** cuenta un hecho → su contenido es un **Predicate**.
+* **INFORM, ACCEPT y REJECT** cuentan un hecho → su contenido es un **Predicate**.
 * **CFP, PROPOSE y REQUEST** piden o proponen hacer algo → su contenido es una **AgentAction**, envuelta en `new Action(AID, accion)` para indicar **quién** la hace.
 * Un **Concept** (`Libro`) nunca va solo: siempre va dentro de una acción o de un predicado.
 
@@ -42,7 +45,7 @@ Por eso los objetos **se crean** con `new DefaultPujar()` y **se leen** con la i
 Al código generado solo se le han hecho **dos cambios a mano**, ambos en `OntologiaSubastas.java` y comentados allí:
 
 1. **El nombre.** El generador la llamó `IbrowOntology` (su nombre por defecto) y se renombró a `OntologiaSubastas`.
-2. **Las 8 líneas `add(...)`.** El generador registraba las interfaces (`Pujar.class`), pero los objetos que se envían son `DefaultPujar`. JADE busca en la ontología la **clase exacta** del objeto y fallaba con `No schema found for class DefaultPujar`. Ahora se registran las clases `Default...`.
+2. **Las 11 líneas `add(...)`.** El generador registraba las interfaces (`Pujar.class`), pero los objetos que se envían son `DefaultPujar`. JADE busca en la ontología la **clase exacta** del objeto y fallaba con `No schema found for class DefaultPujar`. Ahora se registran las clases `Default...`.
 
 ### Cómo se usa en el código (`Protocolo.java`)
 
@@ -80,7 +83,7 @@ Al código generado solo se le han hecho **dos cambios a mano**, ambos en `Ontol
 Los mensajes llevan `language = fipa-sl` y `ontology = OntologiaSubastas`. El contenido está en **SL**, el lenguaje de contenido estándar de FIPA:
 
 ```
-CFP     ((action (agent-identifier :name vendedor@...) (Pujar :libro (Libro :titulo Dune) :precio 25)))
+CFP     ((action (agent-identifier :name vendedor@...) (Ofertar :libro (Libro :titulo Dune) :precio 25)))
 INFORM  ((SubastaAdjudicada (Libro :titulo Dune) comprador1 35))
 ```
 
@@ -97,10 +100,10 @@ Todos llevan `protocol = fipa-auction-english`, `language = fipa-sl`, `ontology 
 | Paso | Performativa | De → a | Contenido (ontología) | Para qué |
 |------|--------------|--------|----------------------|----------|
 | 1 | `INFORM` | vendedor → compradores de la sala | `SubastaIniciada(Libro(Dune), 20, 5)` | *inform-start-of-auction* del diagrama |
-| 2 | `CFP` | vendedor → compradores de la sala | `Action(vendedor, Pujar(Libro(Dune), 25))` | "¿Quién puja 25?" Lleva `reply-with = …-ronda-2` |
+| 2 | `CFP` | vendedor → compradores de la sala | `Action(vendedor, Ofertar(Libro(Dune), 25))` | "¿Quién puja 25?" Lleva `reply-with = …-ronda-2` |
 | 3 | `PROPOSE` | comprador → vendedor | `Action(comprador, Pujar(Libro(Dune), 25))` | Levantar la mano. Lleva `in-reply-to = …-ronda-2` |
-| 4 | `ACCEPT_PROPOSAL` | vendedor → primero que pujó | La misma `Pujar` que propuso | Tu puja es la buena |
-| 4 | `REJECT_PROPOSAL` | vendedor → el resto | La misma `Pujar` que propuso | Tu puja no cuenta (otro pujó antes, o llegó tarde) |
+| 4 | `ACCEPT_PROPOSAL` | vendedor → primero que pujó | `PujaAceptada(Libro(Dune), 25)` | Tu puja es la buena |
+| 4 | `REJECT_PROPOSAL` | vendedor → el resto | `PujaRechazada(Libro(Dune), 25)` | Tu puja no cuenta (otro pujó antes, o llegó tarde) |
 | 5 | `INFORM` | vendedor → compradores | `SubastaAdjudicada(Libro(Dune), comprador1, 35)` (o `SubastaDesierta`, `SubastaCancelada`) | Fin de subasta (*inform-2*) |
 | 6 | `REQUEST` | vendedor → ganador | `Action(ganador, Pagar(Libro(Dune), 35))` | Cerrar la venta (el *request* del final del diagrama) |
 | 7 | `INFORM` | ganador → vendedor | `PagoRealizado(Libro(Dune), 35)` | Venta completada |
@@ -185,7 +188,7 @@ Los intereses del comprador se modifican desde los dos hilos, así que están en
 | Decisión | Por qué | Alternativa |
 |---|---|---|
 | `ganador` es un `String` (el nombre del agente) | Es lo más sencillo, y el comprador solo necesita compararlo con su nombre | Usar el concepto `AID` que trae la ontología base de JADE |
-| ACCEPT/REJECT llevan la misma acción `Pujar` que propuso el comprador | En FIPA, la aceptación o el rechazo se refieren a una propuesta concreta | Crear predicados propios (`VasGanando`, `PujaFueraDeTiempo`...) |
+| Cada mensaje del protocolo tiene su propio elemento: `Ofertar` (CFP), `Pujar` (PROPOSE), `PujaAceptada` / `PujaRechazada` (ACCEPT / REJECT) | Así el contenido dice exactamente qué es cada mensaje; con `Pujar` en el CFP parecería que el vendedor puja | Reutilizar `Pujar` en el CFP y en ACCEPT/REJECT (lo que hacía la primera versión) |
 | La ronda no va en el contenido | Ya la identifica el `reply-with` del CFP | Añadir un slot `ronda` a `Pujar` |
 
 **Supuestos de los apuntes (no se controlan):** el comprador que va ganando no se va; el vendedor es honesto; un comprador puede estar en varias subastas, incluso del mismo libro.

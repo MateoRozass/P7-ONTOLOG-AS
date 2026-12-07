@@ -6,7 +6,7 @@ import jade.content.schema.*;
 
 /** file: OntologiaSubastas.java
  * @author OntologyBeanGenerator v4.1
- * @version 2026/11/26, 22:49:13
+ * @version 2026/12/7, 13:39:51
  */
 /*
  * Generado por el OntologyBeanGenerator de Protege con dos cambios hechos a mano:
@@ -44,12 +44,21 @@ public class OntologiaSubastas extends jade.content.onto.Ontology  {
     public static final String SUBASTAINICIADA_PRECIOSALIDA="precioSalida";
     public static final String SUBASTAINICIADA_INCREMENTO="incremento";
     public static final String SUBASTAINICIADA="SubastaIniciada";
+    public static final String PUJAACEPTADA_LIBRO="libro";
+    public static final String PUJAACEPTADA_PRECIO="precio";
+    public static final String PUJAACEPTADA="PujaAceptada";
+    public static final String PUJARECHAZADA_LIBRO="libro";
+    public static final String PUJARECHAZADA_PRECIO="precio";
+    public static final String PUJARECHAZADA="PujaRechazada";
     public static final String PUJAR_LIBRO="libro";
     public static final String PUJAR_PRECIO="precio";
     public static final String PUJAR="Pujar";
     public static final String PAGAR_LIBRO="libro";
     public static final String PAGAR_PRECIO="precio";
     public static final String PAGAR="Pagar";
+    public static final String OFERTAR_LIBRO="libro";
+    public static final String OFERTAR_PRECIO="precio";
+    public static final String OFERTAR="Ofertar";
     public static final String LIBRO_TITULO="titulo";
     public static final String LIBRO="Libro";
 
@@ -65,6 +74,8 @@ public class OntologiaSubastas extends jade.content.onto.Ontology  {
     add(libroSchema, subastas.ontologia.impl.DefaultLibro.class); // CAMBIO MANUAL: se registra la clase Default (el generador ponia la interfaz)
 
     // adding AgentAction(s)
+    AgentActionSchema ofertarSchema = new AgentActionSchema(OFERTAR);
+    add(ofertarSchema, subastas.ontologia.impl.DefaultOfertar.class); // CAMBIO MANUAL: se registra la clase Default (el generador ponia la interfaz)
     AgentActionSchema pagarSchema = new AgentActionSchema(PAGAR);
     add(pagarSchema, subastas.ontologia.impl.DefaultPagar.class); // CAMBIO MANUAL: se registra la clase Default (el generador ponia la interfaz)
     AgentActionSchema pujarSchema = new AgentActionSchema(PUJAR);
@@ -73,6 +84,10 @@ public class OntologiaSubastas extends jade.content.onto.Ontology  {
     // adding AID(s)
 
     // adding Predicate(s)
+    PredicateSchema pujaRechazadaSchema = new PredicateSchema(PUJARECHAZADA);
+    add(pujaRechazadaSchema, subastas.ontologia.impl.DefaultPujaRechazada.class); // CAMBIO MANUAL: se registra la clase Default (el generador ponia la interfaz)
+    PredicateSchema pujaAceptadaSchema = new PredicateSchema(PUJAACEPTADA);
+    add(pujaAceptadaSchema, subastas.ontologia.impl.DefaultPujaAceptada.class); // CAMBIO MANUAL: se registra la clase Default (el generador ponia la interfaz)
     PredicateSchema subastaIniciadaSchema = new PredicateSchema(SUBASTAINICIADA);
     add(subastaIniciadaSchema, subastas.ontologia.impl.DefaultSubastaIniciada.class); // CAMBIO MANUAL: se registra la clase Default (el generador ponia la interfaz)
     PredicateSchema subastaCanceladaSchema = new PredicateSchema(SUBASTACANCELADA);
@@ -87,10 +102,16 @@ public class OntologiaSubastas extends jade.content.onto.Ontology  {
 
     // adding fields
     libroSchema.add(LIBRO_TITULO, (TermSchema)getSchema(BasicOntology.STRING), ObjectSchema.MANDATORY);
+    ofertarSchema.add(OFERTAR_PRECIO, (TermSchema)getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+    ofertarSchema.add(OFERTAR_LIBRO, libroSchema, ObjectSchema.MANDATORY);
     pagarSchema.add(PAGAR_PRECIO, (TermSchema)getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
     pagarSchema.add(PAGAR_LIBRO, libroSchema, ObjectSchema.MANDATORY);
     pujarSchema.add(PUJAR_PRECIO, (TermSchema)getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
     pujarSchema.add(PUJAR_LIBRO, libroSchema, ObjectSchema.MANDATORY);
+    pujaAceptadaSchema.add(PUJAACEPTADA_PRECIO, (TermSchema)getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+    pujaAceptadaSchema.add(PUJAACEPTADA_LIBRO, libroSchema, ObjectSchema.MANDATORY);
+    pujaRechazadaSchema.add(PUJARECHAZADA_PRECIO, (TermSchema)getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
+    pujaRechazadaSchema.add(PUJARECHAZADA_LIBRO, libroSchema, ObjectSchema.MANDATORY);
     subastaIniciadaSchema.add(SUBASTAINICIADA_INCREMENTO, (TermSchema)getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
     subastaIniciadaSchema.add(SUBASTAINICIADA_PRECIOSALIDA, (TermSchema)getSchema(BasicOntology.INTEGER), ObjectSchema.MANDATORY);
     subastaIniciadaSchema.add(SUBASTAINICIADA_LIBRO, libroSchema, ObjectSchema.MANDATORY);

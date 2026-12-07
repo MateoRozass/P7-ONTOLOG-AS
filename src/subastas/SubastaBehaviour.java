@@ -165,11 +165,11 @@ public class SubastaBehaviour extends Behaviour {
         // y los que salen dejan de recibirlo.
         List<AID> compradores = vendedor.buscarCompradores();
         //Enviar el Call For Proposal (CFP) a todos los compradores de la sala.
-        // Contenido: accion Pujar(libro, precio), envuelta en un Action con el AID de quien la envia
-        Pujar pujar = new DefaultPujar(); // clase generada en ontologia/impl
-        pujar.setLibro(Protocolo.libro(libro));
-        pujar.setPrecio(precio);
-        ACLMessage cfp = crearMensaje(ACLMessage.CFP, compradores, new Action(myAgent.getAID(), pujar));
+        // Contenido: accion Ofertar(libro, precio), envuelta en un Action con el AID del vendedor, que es quien oferta
+        Ofertar oferta = new DefaultOfertar(); // clase generada en ontologia/impl
+        oferta.setLibro(Protocolo.libro(libro));
+        oferta.setPrecio(precio);
+        ACLMessage cfp = crearMensaje(ACLMessage.CFP, compradores, new Action(myAgent.getAID(), oferta));
         cfp.setReplyWith(replyWithRonda); // Se pone reply-with para que los compradores puedan indicar a que ronda responde su PROPOSE
         cfp.setReplyByDate(new Date(finRonda)); // Se pone reply-by para que los compradores sepan que tienen 10 s para responder
         myAgent.send(cfp);
@@ -321,13 +321,14 @@ public class SubastaBehaviour extends Behaviour {
 
     /**
      * Responde a un PROPOSE con ACCEPT_PROPOSAL o REJECT_PROPOSAL, manteniendo conversation-id e in-reply-to.
-     * El contenido es la misma accion Pujar que propuso el comprador: "acepto / rechazo ESTA puja".
+     * Contenido: el predicado PujaAceptada o PujaRechazada con el libro y el precio de la puja.
      */
     private void responder(ACLMessage propuesta, int performativa) {
         ACLMessage resp = propuesta.createReply(); // copia tambien el lenguaje y la ontologia
         resp.setPerformative(performativa);
         resp.setProtocol(Protocolo.PROTOCOLO);
-        resp.setContent(propuesta.getContent());
+        boolean aceptada = (performativa == ACLMessage.ACCEPT_PROPOSAL);
+        Protocolo.rellenar(myAgent, resp, Protocolo.resultadoPuja(myAgent, propuesta, aceptada));
         myAgent.send(resp);
     }
 

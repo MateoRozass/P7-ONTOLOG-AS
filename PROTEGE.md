@@ -43,6 +43,7 @@ Crea **exactamente** esto. Los nombres tienen que coincidir para que las clases 
 | Clase | Cuelga de | Slots (nombre : tipo) |
 |---|---|---|
 | `Libro` | **Concept** | `titulo` : String |
+| `Ofertar` | **AgentAction** | `libro` : Instance de Libro · `precio` : Integer |
 | `Pujar` | **AgentAction** | `libro` : Instance de Libro · `precio` : Integer |
 | `Pagar` | **AgentAction** | `libro` : Instance de Libro · `precio` : Integer |
 | `SubastaIniciada` | **Predicate** | `libro` : Instance de Libro · `precioSalida` : Integer · `incremento` : Integer |
@@ -50,6 +51,8 @@ Crea **exactamente** esto. Los nombres tienen que coincidir para que las clases 
 | `SubastaDesierta` | **Predicate** | `libro` : Instance de Libro |
 | `SubastaCancelada` | **Predicate** | `libro` : Instance de Libro |
 | `PagoRealizado` | **Predicate** | `libro` : Instance de Libro · `precio` : Integer |
+| `PujaAceptada` | **Predicate** | `libro` : Instance de Libro · `precio` : Integer |
+| `PujaRechazada` | **Predicate** | `libro` : Instance de Libro · `precio` : Integer |
 
 Todos los slots son **required**.
 
@@ -89,4 +92,4 @@ Si sale **cualquier error de compilación**, pásaselo a Claude junto con uno de
 ## 6. Qué entregar y enseñar
 
 * La carpeta `protege/` con el proyecto (`.pprj`, `.pont`, `.pins`). Es el diseño de la ontología que pide el enunciado.
-* En la defensa, abre el proyecto en Protégé y enseña el árbol de clases: Concept → Libro, AgentAction → Pujar y Pagar, Predicate → los cinco predicados. Después enseña el Sniffer con los mensajes en SL.
+* En la defensa, abre el proyecto en Protégé y enseña el árbol de clases: Concept → Libro, AgentAction → Ofertar, Pujar y Pagar, Predicate → los siete predicados. Después enseña el Sniffer con los mensajes en SL.

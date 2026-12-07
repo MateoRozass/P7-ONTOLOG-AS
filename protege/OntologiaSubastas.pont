@@ -334,4 +334,13 @@
 
 (defclass PujaRechazada
 	(is-a Predicate)
-	(role concrete))
+	(role concrete)
+	(single-slot precio
+		(type INTEGER)
+;+		(cardinality 1 1)
+		(create-accessor read-write))
+	(single-slot libro
+		(type INSTANCE)
+;+		(allowed-classes Libro)
+;+		(cardinality 1 1)
+		(create-accessor read-write)))

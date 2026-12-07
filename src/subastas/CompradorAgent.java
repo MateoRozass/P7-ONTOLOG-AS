@@ -177,32 +177,32 @@ public class CompradorAgent extends Agent {
                 noEntendido(msg);
                 return;
             }
-            Object accion = Protocolo.accion(contenido); // Pujar o Pagar si el contenido es una accion; null si es un predicado
+            Object accion = Protocolo.accion(contenido); // Ofertar o Pagar si el contenido es una accion; null si es un predicado
             String sub = msg.getConversationId(); // conversation-id = identificador de la subasta
             String vendedor = msg.getSender().getLocalName(); //cogemos el agente emisor y nos quedamos con su nombre local
 
             // Procesa el mensaje según su performativa y el objeto de la ontologia que trae
             switch (msg.getPerformative()) {
-                // CFP = Call For Proposal: el vendedor anuncia el precio de la ronda. Contenido: Pujar(libro, precio)
+                // CFP = Call For Proposal: el vendedor anuncia el precio de la ronda. Contenido: Ofertar(libro, precio)
                 case ACLMessage.CFP:
-                    if (accion instanceof Pujar) responderCFP(msg, (Pujar) accion);
+                    if (accion instanceof Ofertar) responderCFP(msg, (Ofertar) accion);
                     else noEntendido(msg);
                     break;
-                // ACCEPT = el vendedor acepta nuestra puja de esta ronda. Contenido: la Pujar que propusimos
+                // ACCEPT = el vendedor acepta nuestra puja de esta ronda. Contenido: PujaAceptada(libro, precio)
                 case ACLMessage.ACCEPT_PROPOSAL:
-                    if (accion instanceof Pujar) {
-                        Pujar p = (Pujar) accion;
+                    if (contenido instanceof PujaAceptada) {
+                        PujaAceptada p = (PujaAceptada) contenido;
                         log("[" + sub + "] ACCEPT: mi puja por '" + p.getLibro().getTitulo() + "' a " + p.getPrecio() + " es la buena");
                         actualizar(sub, p.getLibro().getTitulo(), p.getPrecio(), "Voy ganando");
-                    }
+                    } else noEntendido(msg);
                     break;
-                // REJECT = el vendedor rechaza nuestra puja (otro pujo antes o llego tarde). Contenido: la Pujar que propusimos
+                // REJECT = el vendedor rechaza nuestra puja (otro pujo antes o llego tarde). Contenido: PujaRechazada(libro, precio)
                 case ACLMessage.REJECT_PROPOSAL:
-                    if (accion instanceof Pujar) {
-                        Pujar p = (Pujar) accion;
+                    if (contenido instanceof PujaRechazada) {
+                        PujaRechazada p = (PujaRechazada) contenido;
                         log("[" + sub + "] REJECT: mi puja por '" + p.getLibro().getTitulo() + "' a " + p.getPrecio() + " no cuenta");
                         actualizar(sub, p.getLibro().getTitulo(), p.getPrecio(), "Va ganando otro");
-                    }
+                    } else noEntendido(msg);
                     break;
                 // INFORM = el vendedor cuenta un hecho: inicio, adjudicacion, desierta o cancelada. Contenido: un predicado
                 case ACLMessage.INFORM:
@@ -220,7 +220,7 @@ public class CompradorAgent extends Agent {
         }
 
         /** Las dos comprobaciones del comprador reactivo. */
-        private void responderCFP(ACLMessage cfp, Pujar oferta) {
+        private void responderCFP(ACLMessage cfp, Ofertar oferta) {
             String sub = cfp.getConversationId(); // cogemos el conversation-id = identificador conversación(subasta)
             String libro = oferta.getLibro().getTitulo();
             int precio = oferta.getPrecio();
