@@ -77,7 +77,7 @@ public final class Protocolo {
     }
 
     /**
-     * Las AgentAction (Pujar, Pagar) viajan envueltas en un Action(quien, accion).
+     * Las AgentAction (Ofertar, Pujar, Pagar) viajan envueltas en un Action(quien, accion).
      * Esto devuelve la accion de dentro, o null si el contenido no es una accion.
      */
     public static Object accion(ContentElement contenido) {
